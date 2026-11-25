@@ -3,7 +3,7 @@
 
 <div id='index'>
 {% if sonet %}
-    <a href='/' class='navTop'>
+    <a class='navTop' onclick="modalPopUp('So...', 'so_modal')">
         <img id='logo' src={% static sonet.LogoLink %}>
         <div class="net-title-container">
         {% if sonet.Title == 'Nonet' %}

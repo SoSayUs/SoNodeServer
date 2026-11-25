@@ -3971,7 +3971,7 @@ def compute_node_trust():
     # Exactly 0.5 is treated as "no evidence": a genuine 0.5 is neutral anyway, so misreading one changes little.
     # FULL_EVIDENCE_WEIGHT is the share of the total metric weight that must have evidence for full credit; below it the
     # score is pulled toward 0.5 in proportion, so a node can't earn a high score from one cheap metric
-    # (response alone caps at 0.625, under the 0.7 trust_requirement in locked.py).
+    # (response alone caps at 0.5 + 0.5*0.15/0.4 = 0.6875, under the 0.7 trust_requirement in locked.py; a response weight of 0.16 or more would break that).
     FULL_EVIDENCE_WEIGHT = 0.4
 
     def has_evidence(r, k):
@@ -4041,10 +4041,11 @@ def compute_node_trust():
 
         previous_trust = node.trust_score or 0.5
 
-        if observed_trust < previous_trust:
-            lr = 0.25   # lose trust faster
-        else:
-            lr = 0.10   # gain trust slower
+        # Runs once per hour. Gain half-life = ln(0.5)/ln(1-0.01) ~ 69h (~3 days): ~21% of the gap to observed_trust
+        # closes per day, ~90% takes ~10 days. (At 0.10 it was 92% in a day.) Loss stays fast on purpose.
+        TRUST_GAIN_RATE = 0.05
+        TRUST_LOSS_RATE = 0.15
+        lr = TRUST_LOSS_RATE if observed_trust < previous_trust else TRUST_GAIN_RATE
 
         updated_trust = (
             (1 - lr) * previous_trust

@@ -17,10 +17,10 @@
     {% endif %}
     
     <br>
-    <li style="font-style: italic; cursor: pointer; align-items: left;" onclick="modalPopUp('So...', 'so_modal')">So...</li>
+    <li style="font-style: italic; cursor: pointer; align-items: left;" onclick="modalPopUp('So...', 'so_modal')">Says</li>
     <li style="font-style: italic;"><a href='/'>What is Us</a></li>
     <li style="font-style: italic;"><a href='/values'>For All Things</a></li>
-    <li style="font-style: italic;"><a href='/{{ country.Name|lower }}/search'>Search</a></li>
+    <li style="font-style: italic;"><a href='/sovote/search/{{ country.Name|lower }}'>Search</a></li>
     <br>
     {% if theme == 'night' %}
     <li id='theme' onclick='themer()'>Night Theme</a></li>

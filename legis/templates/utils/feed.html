@@ -407,11 +407,10 @@
             {% endif %}
         {% endfor %}
 
-
-        {% comment %}
         {% elif searchForm %}
             {% include 'forms/search_form.html' %}
-            
+
+        {% comment %}
         {% endif %}
         {% if cards == 'top_cards' %}
             {% if dailyCard and feed_list.number == 1%}

@@ -26,8 +26,7 @@ urlpatterns = [
     re_path('u%7C(?P<username>(.*))', account_views.user_view),
     re_path('subregions_modal/(?P<region>[\w-]+)/(?P<regionType>[\w-]+)/(?P<baseLink>(.*))', posts_views.subregions_modal_view),
     
-    re_path('search/(?P<keyword>(.*))', posts_views.search_view, {'region':'none'}),
-    re_path('(?P<region>[\w-]+)/search/(?P<keyword>(.*))', posts_views.search_view),
+    # re_path('search/(?P<keyword>(.*))', posts_views.search_view, {'region':'none'}),
     path('region', posts_views.region_view),
     
 ]

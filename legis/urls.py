@@ -5,9 +5,11 @@ from django.urls import path, re_path
 
 urlpatterns = [
 
+    re_path('sovote/search/(?P<region>[\w-]+)', views.search_view, {'keyword':None}),
+    re_path('sovote/search/(?P<region>[\w-]+)/(?P<keyword>(.*))', views.search_view),
     re_path('sovote/(?P<region>[\w-]+)', views.legislature_view),
     re_path('sovote', views.legislature_view, {'region':None}),
-    path('someta', views.someta_view),
+    # path('someta', views.someta_view),
     re_path('profile/(?P<region>[\w-]+)/(?P<name>(.*))/(?P<iden>(.*))', views.representative_view),
 
     path('debates', views.house_or_senate_hansards_view, {'region':'none'}),
@@ -15,16 +17,16 @@ urlpatterns = [
     
     re_path('(?P<region>[\w-]+)/(?P<chamber>[\w-]+)-meeting/(?P<govNumber>\d+)/(?P<session>\d+)/(?P<iden>(.*))/', views.debate_view, {'year':None, 'month':None, 'day':None, 'hour':None, 'minute':None}),
     re_path('(?P<region>[\w-]+)/(?P<chamber>[\w-]+)-meeting/(?P<govNumber>\d+)/(?P<session>\d+)/(?P<iden>(.*))/(?P<year>\d+)-(?P<month>\d+)-(?P<day>\d+)/(?P<hour>\d+):(?P<minute>\d+)', views.debate_view),
-    path('citizenry', views.citizenry_view),
-    re_path('(?P<region>[\w-]+)/citizenry', views.citizenry_view),
-    path('citizen-debates', views.citizen_debates_view, {'region':'none'}),
-    re_path('(?P<region>[\w-]+)/citizen-debates', views.citizen_debates_view),
-    path('citizen-bills', views.citizen_bills_view, {'region':'none'}),
-    re_path('(?P<region>[\w-]+)/citizen-bills', views.citizen_bills_view),
-    path('polls', views.polls_view, {'region':'none'}),
-    re_path('(?P<region>[\w-]+)/polls', views.polls_view),
-    path('petitions', views.petitions_view, {'region':'none'}),
-    re_path('(?P<region>[\w-]+)/petitions', views.petitions_view),
+    # path('citizenry', views.citizenry_view),
+    # re_path('(?P<region>[\w-]+)/citizenry', views.citizenry_view),
+    # path('citizen-debates', views.citizen_debates_view, {'region':'none'}),
+    # re_path('(?P<region>[\w-]+)/citizen-debates', views.citizen_debates_view),
+    # path('citizen-bills', views.citizen_bills_view, {'region':'none'}),
+    # re_path('(?P<region>[\w-]+)/citizen-bills', views.citizen_bills_view),
+    # path('polls', views.polls_view, {'region':'none'}),
+    # re_path('(?P<region>[\w-]+)/polls', views.polls_view),
+    # path('petitions', views.petitions_view, {'region':'none'}),
+    # re_path('(?P<region>[\w-]+)/petitions', views.petitions_view),
     re_path('(?P<region>[\w-]+)/legislature', views.legislature_view),
     re_path('legislature', views.legislature_view, {'region':'none'}),
     
@@ -57,4 +59,5 @@ urlpatterns = [
     re_path('(?P<region>[\w-]+)/rollcalls', views.motions_view, {'type':'rollcall'}),
     re_path('(?P<region>[\w-]+)/(?P<chamber>[\w-]+)-rollcall/(?P<govNumber>\d+)/(?P<session>\d+)/(?P<number>(.*))', views.motion_view, {'type':'rollcall'}),
     
+    re_path('(?P<region>[\w-]+)/search/(?P<keyword>(.*))', views.search_view),
 ]

@@ -5,7 +5,7 @@ from django.template.defaulttags import register
 from accounts.forms import *
 from .forms import SearchForm
 from .utils import *
-from .models import Region, Post, Update
+from .models import Region, Post, Update, Keyphrase
 from network.models import Blockchain, Block
 from legis.models import Statement,Person,District
 from utils.utils import string_to_dt, prnt, get_pointer_type
@@ -688,23 +688,42 @@ def topic_view(request, region, keyword):
         }
         return render_view(request, context, country=country)
 
-def search_view(request, keyword):
+def search_view(request, region, keyword):
+    prnt('-serach_view',keyword)
     style = request.GET.get('style', 'index')
     view = request.GET.get('view', '')
     sort = request.GET.get('sort', 'Newest')
-    keyword = request.GET.get('keyword', keyword)
-    keyword = keyword.lower()
+    keyword = request.GET.get('keyword', keyword).lower()
+    # keyword = keyword.lower()
     page = request.GET.get('page', 1)
     search = request.POST.get('post_type', '')
     autoComplete = request.GET.get('search')
     follow = request.GET.get('follow', '')
+    user_id = request.GET.get('user', None)
+    include_nav = request.GET.get('include_nav', False)
+    title = 'Search: %s' %(search)
+    r = default_setup(request, title, region)
+    if r:
+        return r
+
     cards = 'home_list'
     ordering = get_sort_order(sort)
-    title = 'Search: %s' %(search)    
-    user_data, user = get_user_data(request)
-    country, provState, county, city = get_regions(request, None, user)
-    chambers, current_chamber, all_chambers, gov_levels = get_chambers(request, country, provState, county, city)
-    searchform = SearchForm(initial={'post_type': search})
+    # user_data, user = get_user_data(request)
+    country_dict, gov_dict, subRegions, subGovernments = get_regions_and_govs(region)
+    # country, provState, county, city = get_regions(request, None, user)
+    current_chamber_list, current_chamber_name, all_chambers, gov_levels = get_chambers(request, gov_dict)
+    # chambers, current_chamber, all_chambers, gov_levels = get_chambers(request, country, provState, county, city)
+    nav_options = []
+    if include_nav == 'True':
+        nav_options = [
+            nav_item('button', f'Chamber: {current_chamber_name}', 'subNavWidget', 'chamberForm', fields=['All'] + all_chambers, key='chamber'), 
+            nav_item('button', 'Sort: %s'%(sort), 'subNavWidget', 'sortForm'), 
+            nav_item('button', 'Page: %s' %(page), 'subNavWidget', 'pageForm'),
+            # nav_item('button', 'Search', 'subNavWidget', 'searchForm'), 
+            # nav_item('button', 'Date', 'subNavWidget', 'datePickerForm')
+            ]
+
+    searchForm = SearchForm(initial={'post_type': search})
     subtitle = ''
     if follow and follow != 'following' and follow != 'follow':
         if user:
@@ -723,17 +742,18 @@ def search_view(request, keyword):
         else:
             response = 'Please login'
         return render(request, "utils/dummy.html", {"result": response})
+    prnt('keyword',keyword)
     if keyword:
         title = 'Search: %s' %(keyword)
         nav_options.append(nav_item('button', 'follow', f'react("follow2", "{keyword}")'))
-        posts = Post.objects.filter(keyword_array__icontains=keyword).exclude(date_time=None).order_by(ordering,'-date_time')
-        if posts.count() == 0:
-            posts = Archive.objects.filter(keyword_array__icontains=keyword).exclude(date_time=None).order_by(ordering,'-date_time')
+        posts = Post.objects.filter(keyword_array__icontains=keyword).exclude(DateTime=None).order_by(*ordering,'-DateTime')
+        # if posts.count() == 0:
+        #     posts = Archive.objects.filter(keyword_array__icontains=keyword).exclude(date_time=None).order_by(ordering,'-date_time')
         if posts.count() == 1:
             response = redirect(posts[0].get_absolute_url())
             return response
     elif autoComplete:
-        keyphrases = Keyphrase.objects.filter(Chamber__iexact__in=Chambers).filter(key__icontains=autoComplete)[:500]
+        keyphrases = Keyphrase.objects.filter(Chamber__iexact__in=current_chamber_list).filter(key__icontains=autoComplete)[:500]
         data = []
         for k in keyphrases:
             if k.key not in data:
@@ -741,36 +761,38 @@ def search_view(request, keyword):
         return JsonResponse({'status':200, 'data':data})
     else:
         posts = {}
-    try:
-        setlist = paginater(posts, page, request)
-    except:
-        setlist = []
-    try:
-        isApp = request.COOKIES['fcmDeviceId']
-    except:
-        isApp = None 
-    nav_options = [nav_item('button', f'Chamber:{Chamber}', 'subNavWidget', 'chamberForm'), 
-                    nav_item('button', 'Page: %s' %(page), 'subNavWidget', 'pageForm'),
-                    nav_item('button', 'Sort: %s'%(sort), 'subNavWidget', 'sortForm'), 
-                    nav_item('button', 'Search', 'subNavWidget', 'searchForm'), 
-                    nav_item('button', 'Date', 'subNavWidget', 'datePickerForm')]
-    context = {
-        'isApp': isApp,
-        'title': title,
-        'subtitle': subtitle,
-        'nav_bar': nav_options,
-        'sort': sort,
-        'sortOptions': ['OLdest','Newest','Loudest','Random'],
-        'keyword': keyword,
-        'view': view,
-        'searchForm': searchform,
-        'cards': cards,
-        'feed_list':setlist,
-        'useractions': get_useractions(user, setlist),
-        'myRepVotes': getMyRepVotes(user, setlist),
-        'topicList': [keyword],
-    }
-    return render_view(request, context, country=country)
+    # try:
+    #     setlist = paginater(posts, page, request)
+    # except:
+    #     setlist = []
+    # try:
+    #     isApp = request.COOKIES['fcmDeviceId']
+    # except:
+    #     isApp = None 
+    context = default_context(request, posts, 'home_list', nav_options)
+    context['feed_title'] = title
+    context['subtitle'] = subtitle
+    context['searchForm'] = searchForm
+    context['keyword'] = keyword
+    context['topicList'] = [keyword]
+    return render_view(request, context, country_dict)
+    # context = {
+    #     'isApp': isApp,
+    #     'title': title,
+    #     'subtitle': subtitle,
+    #     'nav_bar': nav_options,
+    #     'sort': sort,
+    #     'sortOptions': ['OLdest','Newest','Loudest','Random'],
+    #     'keyword': keyword,
+    #     'view': view,
+    #     'searchForm': searchform,
+    #     'cards': cards,
+    #     'feed_list':setlist,
+    #     'useractions': get_useractions(user, setlist),
+    #     'myRepVotes': getMyRepVotes(user, setlist),
+    #     'topicList': [keyword],
+    # }
+    # return render_view(request, context, country=country)
 
 def region_view(request):
 

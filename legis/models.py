@@ -579,13 +579,13 @@ class Bill(LegisModel):
 
     def set_keywords(self, post):
         if self.NumberCode:
-            post.filters['NumberCode'] = self.NumberCode
+            post.keyword_array.append(self.NumberCode)
         if self.amendedNumberCode:
-            post.filters['amendedNumberCode'] = self.amendedNumberCode
+            post.keyword_array.append(self.amendedNumberCode)
         if self.Title:
-            post.filters['Title'] = self.Title
+            post.keyword_array.append(self.Title)
         if self.ShortTitle:
-            post.filters['ShortTitle'] = self.ShortTitle
+            post.keyword_array.append(self.ShortTitle)
         if self.BillDocumentTypeName:
             post.filters['BillType'] = self.BillDocumentTypeName
         return post
@@ -1049,6 +1049,15 @@ class Motion(LegisModel):
 
     def required_for_validation(self):
         return ['Result','TotalVotes','Government_obj.signed']
+
+    def set_keywords(self, post):
+        if self.VoteNumber:
+            post.keyword_array.append(self.VoteNumber)
+        if self.Subject:
+            post.keyword_array.append(self.Subject)
+        if self.MotionText:
+            post.keyword_array.append(self.MotionText)
+        return post
 
     def save(self, share=False, *args, **kwargs):
         if self.DecisionType and len(self.DecisionType) > 750:

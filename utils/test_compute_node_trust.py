@@ -17,6 +17,7 @@ from unittest import mock
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models.py')
 NOW = datetime.datetime.now(datetime.timezone.utc)
+GAIN = 0.01  # TRUST_GAIN_RATE in compute_node_trust (hourly run)
 
 
 class FakeNode:
@@ -143,32 +144,32 @@ class ComputeNodeTrustTests(unittest.TestCase):
 
     def test_metrics_without_evidence_do_not_dilute_a_good_node(self):
         # job=1.0 and response=1.0 are 0.4 of the weight and both perfect -> full credit (observed 1.0)
-        self.assertAlmostEqual(self._one_target(job=1.0), 0.5 + 0.1 * 0.5, places=9)
+        self.assertAlmostEqual(self._one_target(job=1.0), 0.5 + GAIN * 0.5, places=9)
 
     def test_response_alone_gets_only_partial_credit(self):
-        # evidence weight 0.10 of 0.40 -> confidence 0.25 -> observed 0.625
-        self.assertAlmostEqual(self._one_target(), 0.9 * 0.5 + 0.1 * 0.625, places=9)
+        # evidence weight 0.15 of 0.40 -> confidence 0.375 -> observed 0.6875
+        self.assertAlmostEqual(self._one_target(), (1 - GAIN) * 0.5 + GAIN * 0.6875, places=4)  # trust is floored to 5 decimals
 
     def test_response_plus_reveal_evidence(self):
-        # evidence weight 0.25 of 0.40 -> confidence 0.625 -> observed 0.8125
-        self.assertAlmostEqual(self._one_target(reveal={'T': 1.0}), 0.9 * 0.5 + 0.1 * 0.8125, places=9)
+        # evidence weight 0.30 of 0.40 -> confidence 0.75 -> observed 0.875
+        self.assertAlmostEqual(self._one_target(reveal={'T': 1.0}), (1 - GAIN) * 0.5 + GAIN * 0.875, places=4)  # trust is floored to 5 decimals
 
     def test_bad_evidence_is_scored_low(self):
         self.assertLess(self._one_target(resp=0.0, job=0.0), 0.45)
 
     def _converged(self, **evidence):
         nodes = [FakeNode('N0'), FakeNode('T'), FakeNode('A')]
-        for _ in range(200):
+        for _ in range(2000):  # hourly runs; at GAIN=0.01 the gap is ~99.9999% closed
             run(nodes, [review('T', 'A', resp=1.0)], **evidence)
         return nodes[1].trust_score
 
     def test_one_cheap_metric_cannot_reach_the_trust_requirement(self):
-        self.assertLess(self._converged(), 0.7)               # response only -> 0.625
-        self.assertGreater(self._converged(reveal={'T': 1.0}), 0.7)  # response + reveal -> 0.8125
+        self.assertLess(self._converged(), 0.7)               # response only -> 0.6875
+        self.assertGreater(self._converged(reveal={'T': 1.0}), 0.7)  # response + reveal -> 0.875
 
     def test_no_block_or_job_activity_is_not_penalised(self):
         quiet = self._converged(reveal={'T': 1.0})
-        self.assertAlmostEqual(quiet, 0.8125, places=3)
+        self.assertAlmostEqual(quiet, 0.875, places=2)  # per-run floor to 1e-5 stalls ~1e-3 short at GAIN=0.01
 
     def test_own_reviews_get_trust_written_back_and_interactions_reset(self):
         nodes = [FakeNode(f'N{i}') for i in range(3)]
@@ -177,7 +178,7 @@ class ComputeNodeTrustTests(unittest.TestCase):
         self.assertEqual(fields, ['trust_score', 'interactions', 'response_times'])
         self.assertEqual([u.interactions for u in updated], [0])
         self.assertEqual([u.response_times for u in updated], [{}])  # reset together with interactions
-        self.assertAlmostEqual(updated[0].trust_score, nodes[1].trust_score)
+        self.assertAlmostEqual(updated[0].trust_score, nodes[1].trust_score, places=4)  # node score is floored to 5 decimals, review keeps the raw value
 
 
 if __name__ == '__main__':

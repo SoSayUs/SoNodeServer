@@ -1,6 +1,7 @@
 
 from django.shortcuts import render
 from django.contrib.contenttypes.prefetch import GenericPrefetch
+from django.http import JsonResponse
 
 from posts.forms import AgendaForm, SearchForm
 from posts.utils import (
@@ -93,7 +94,6 @@ def house_or_senate_hansards_view(request, region):
     context['user_keywords'] = userKeys
     return render_view(request, context, country_dict, 'legis')
     
-
 def debate_view(request, region, chamber, govNumber, session, iden, year, month, day, hour, minute):
     prnt('-hansard _view')
     govNumber = re.sub("[^0-9]", "", govNumber)
@@ -203,7 +203,6 @@ def debate_view(request, region, chamber, govNumber, session, iden, year, month,
         elif topic not in fList:
             instruction = 'follow_topics add "%s"' %(topic)
         return render(request, "utils/dummy.html", {"result": 'success', 'userData': get_user_sending_data(user), 'instruction':instruction})
-    wordCloud = None
     statements = None
     posts = []
     if topic:
@@ -254,13 +253,15 @@ def debate_view(request, region, chamber, govNumber, session, iden, year, month,
         dt = datetime.datetime.strptime(date_time, '%Y/%m/%d/%I:%M%p')
         posts = Post.objects.filter(Statement_obj__Meeting_obj=m, Statement_obj__DateTime__gte=dt).select_related('Statement_obj__Person_obj', 'Statement_obj').order_by(*ordering)
     elif id and is_id(id):
-        statement = Statement.objects.filter(id=id).first()
+        statement = Statement.objects.filter(id=id).values('order').first()
         prnt('statement',statement)
-        if statement and statement.order:
-            order_list = list(range(statement.order - 10, statement.order + 11))
-            posts = Post.objects.filter(Statement_obj__Meeting_obj=m, Statement_obj__order__in=order_list).select_related('Statement_obj__Person_obj', 'Statement_obj').order_by(*ordering)
+        if statement and statement['order']:
+            order_list = list(range(statement['order'] - 10, statement['order'] + 11))
+            statements = (Statement.objects.filter(Meeting_obj=m, order__in=order_list).order_by(*ordering).values_list('id', flat=True))
+            # posts = Post.objects.filter(Statement_obj__Meeting_obj=m, Statement_obj__order__in=order_list).select_related('Statement_obj__Person_obj', 'Statement_obj').order_by(*ordering)
         elif statement:
-            posts = Post.objects.filter(Statement_obj__Meeting_obj=m).select_related('Statement_obj__Person_obj', 'Statement_obj').order_by(*ordering)
+            statements = (Statement.objects.filter(Meeting_obj=m).order_by(*ordering).values_list('id', flat=True))
+            # posts = Post.objects.filter(Statement_obj__Meeting_obj=m).select_related('Statement_obj__Person_obj', 'Statement_obj').order_by(*ordering)
 
     else:
         # statements = Statement.objects.filter(Meeting_obj=m).value('id').order_by(*ordering)
@@ -328,67 +329,6 @@ def debate_view(request, region, chamber, govNumber, session, iden, year, month,
     context['topicList'] = [topic]
     return render_view(request, context, country_dict, 'legis')
 
-
-
-def citizenry_view(request, region):
-    style = request.GET.get('style', 'index')
-    user_data, user = get_user_data(request)
-    country, provState, county, city = get_regions(request, region, user)
-    context = {
-        'title': 'Citizenry',
-        'cards': 'citizenry',
-    }
-    return render_view(request, context, country=country)
-
-def citizen_debates_view(request, region):
-    style = request.GET.get('style', 'index')
-    user_data, user = get_user_data(request)
-    country, provState, county, city = get_regions(request, region, user)
-    context = {
-        'title': 'Citizen Debates',
-        'cards': 'citizenry',
-    }
-    return render_view(request, context, country=country)
-
-def citizen_bills_view(request, region):
-    style = request.GET.get('style', 'index')
-    user_data, user = get_user_data(request)
-    country, provState, county, city = get_regions(request, region, user)
-    context = {
-        'title': 'Citizen Bills',
-        'cards': 'citizenry',
-    }
-    return render_view(request, context, country=country)
-
-def polls_view(request, region):
-    style = request.GET.get('style', 'index')
-    user_data, user = get_user_data(request)
-    country, provState, county, city = get_regions(request, region, user)
-    context = {
-        'title': 'Polls',
-        'cards': 'citizenry',
-    }
-    return render_view(request, context, country=country)
-
-def petitions_view(request, region):
-    style = request.GET.get('style', 'index')
-    user_data, user = get_user_data(request)
-    country, provState, county, city = get_regions(request, region, user)
-    context = {
-        'title': 'Petitions',
-        'cards': 'citizenry',
-    }
-    return render_view(request, context, country=country)
-
-def someta_view(request):
-    style = request.GET.get('style', 'index')
-    user_data, user = get_user_data(request)
-    country, provState, county, city = get_regions(request, None, user)
-    context = {
-        'title': 'SoMeta',
-        'cards': 'citizenry',
-    }
-    return render_view(request, context, country=country)
 
 def legislature_view(request, region):
     style = request.GET.get('style', 'preload')
@@ -941,7 +881,6 @@ def candidates_view(request, organization, region, iden):
     return render_view(request, context)
     
 
-
 def motions_view(request, region, type):
     prnt('-house/senate motions view')
     style = request.GET.get('style', 'preload')
@@ -1145,7 +1084,6 @@ def motion_view(request, region, chamber, govNumber, session, number, type):
     return render_view(request, context, country_dict, 'legis')
 
 
-    
 def latest_committees_view(request, region, Chamber):
     prnt('-latest committees view')
     title = 'Latest Committee Events'
@@ -1384,7 +1322,6 @@ def officials_list(request, region):
     context['extra_data'] = fetch_updated_objs(context['feed_list'], ['Party', 'District', 'ProvState'])
     return render_view(request, context, country_dict, 'legis')
 
-
 def representative_view(request, region, name, iden):
     prnt('-representative_view')
     style = request.GET.get('style', 'preload')
@@ -1540,4 +1477,85 @@ def representative_view(request, region, name, iden):
     context['topicList'] = [topic]
     return render_view(request, context, country_dict, 'legis')
 
+
+def search_view(request, region, keyword):
+    prnt('-search_view',keyword)
+    style = request.GET.get('style', 'index')
+    view = request.GET.get('view', '')
+    sort = request.GET.get('sort', 'Newest')
+    keyword = request.GET.get('keyword', keyword)
+    page = request.GET.get('page', 1)
+    search = request.POST.get('post_type', '')
+    autoComplete = request.GET.get('search')
+    follow = request.GET.get('follow', '')
+    user_id = request.GET.get('user', None)
+    include_nav = request.GET.get('include_nav', False)
+    title = 'Search: %s' %(search)
+    r = default_setup(request, title, region, 'legis')
+    if r:
+        return r
+
+    if sort == 'Oldest':
+        ordering = 'DateTime'
+    elif sort == 'Newest':
+        ordering = '-DateTime'
+    country_dict, gov_dict, subRegions, subGovernments = get_regions_and_govs(region)
+    current_chamber_list, current_chamber_name, all_chambers, gov_levels = get_chambers(request, gov_dict)
+    nav_options = []
+    if include_nav == 'True':
+        nav_options = [
+            nav_item('button', f'Chamber: {current_chamber_name}', 'subNavWidget', 'chamberForm', fields=['All'] + all_chambers, key='chamber'), 
+            nav_item('button', 'Sort: %s'%(sort), 'subNavWidget', 'sortForm'), 
+            nav_item('button', 'Page: %s' %(page), 'subNavWidget', 'pageForm'),
+            # nav_item('button', 'Search', 'subNavWidget', 'searchForm'), 
+            # nav_item('button', 'Date', 'subNavWidget', 'datePickerForm')
+            ]
+
+    searchForm = SearchForm(initial={'post_type': search})
+    subtitle = ''
+    if follow and follow != 'following' and follow != 'follow':
+        if user:
+            fList = user.get_follow_topics()
+            topic = follow
+            if topic in fList:
+                fList.remove(topic)
+                response = 'Unfollow "%s"' %(topic)
+                user = set_keywords(user, 'remove', topic)
+            elif topic not in fList:
+                fList.append(topic)
+                response = 'Following "%s"' %(topic)
+                user = set_keywords(user, 'add', topic)
+            user.set_follow_topics(fList)
+            user.save()
+        else:
+            response = 'Please login'
+        return render(request, "utils/dummy.html", {"result": response})
+    prnt('keyword',keyword)
+    if keyword:
+        keyword = keyword.lower() 
+        title = 'Search: %s' %(keyword)
+        nav_options.append(nav_item('button', 'follow', f'react("follow2", "{keyword}")'))
+        posts = Post.objects.filter(keyword_array__icontains=keyword).exclude(DateTime=None).order_by(*ordering,'-DateTime')
+        # if posts.count() == 0:
+        #     posts = Archive.objects.filter(keyword_array__icontains=keyword).exclude(date_time=None).order_by(ordering,'-date_time')
+        # if posts.count() == 1:
+        #     response = redirect(posts[0].get_absolute_url())
+        #     return response
+    elif autoComplete:
+        from posts.models import Keyphrase
+        keyphrases = Keyphrase.objects.filter(Chamber__iexact__in=current_chamber_list).filter(key__icontains=autoComplete)[:500]
+        data = []
+        for k in keyphrases:
+            if k.key not in data:
+                data.append(k.key)
+        return JsonResponse({'status':200, 'data':data})
+    else:
+        posts = {}
+    context = default_context(request, posts, 'home_list', nav_options)
+    context['feed_title'] = title
+    context['subtitle'] = subtitle
+    context['searchForm'] = searchForm
+    context['keyword'] = keyword
+    context['topicList'] = [keyword]
+    return render_view(request, context, country_dict, 'legis')
 
