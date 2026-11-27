@@ -7,7 +7,8 @@ from posts.forms import AgendaForm, SearchForm
 from posts.utils import (
     get_cookies, get_regions_and_govs, get_chambers, set_session_data, algorithim, fetch_updated_objs,
     get_index, get_trending, get_user_sending_data, nav_item, get_user_data, getTrendingTop, default_setup,
-    algorithim, get_trending_keys, paginater, get_useractions, render_view, get_regions, get_isMobile, default_context
+    algorithim, get_trending_keys, paginater, get_useractions, render_view, get_regions, get_isMobile, default_context,
+    get_sort_order
     )
 from posts.models import Region, Post, Spren
 from utils.models import skipwords
@@ -1495,10 +1496,7 @@ def search_view(request, region, keyword):
     if r:
         return r
 
-    if sort == 'Oldest':
-        ordering = 'DateTime'
-    elif sort == 'Newest':
-        ordering = '-DateTime'
+    ordering = get_sort_order(sort)
     country_dict, gov_dict, subRegions, subGovernments = get_regions_and_govs(region)
     current_chamber_list, current_chamber_name, all_chambers, gov_levels = get_chambers(request, gov_dict)
     nav_options = []
@@ -1535,7 +1533,7 @@ def search_view(request, region, keyword):
         keyword = keyword.lower() 
         title = 'Search: %s' %(keyword)
         nav_options.append(nav_item('button', 'follow', f'react("follow2", "{keyword}")'))
-        posts = Post.objects.filter(keyword_array__icontains=keyword).exclude(DateTime=None).order_by(*ordering,'-DateTime')
+        posts = Post.objects.filter(keyword_array__icontains=keyword).exclude(DateTime=None).order_by(ordering,'-DateTime')
         # if posts.count() == 0:
         #     posts = Archive.objects.filter(keyword_array__icontains=keyword).exclude(date_time=None).order_by(ordering,'-date_time')
         # if posts.count() == 1:
@@ -1543,11 +1541,9 @@ def search_view(request, region, keyword):
         #     return response
     elif autoComplete:
         from posts.models import Keyphrase
-        keyphrases = Keyphrase.objects.filter(Chamber__iexact__in=current_chamber_list).filter(key__icontains=autoComplete)[:500]
-        data = []
-        for k in keyphrases:
-            if k.key not in data:
-                data.append(k.key)
+        # Keyphrase has no Chamber field, so this can't be chamber-scoped
+        keyphrases = Keyphrase.objects.filter(key__icontains=autoComplete).values_list('key', flat=True)[:200]
+        data = list(dict.fromkeys(k for k in keyphrases if k))[:10]
         return JsonResponse({'status':200, 'data':data})
     else:
         posts = {}
@@ -1555,6 +1551,7 @@ def search_view(request, region, keyword):
     context['feed_title'] = title
     context['subtitle'] = subtitle
     context['searchForm'] = searchForm
+    context['search_url'] = '/sovote/search/%s' %(region)
     context['keyword'] = keyword
     context['topicList'] = [keyword]
     return render_view(request, context, country_dict, 'legis')

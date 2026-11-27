@@ -3787,3 +3787,32 @@ async function retrieveAndDecrypt(key) {
   return null;
 }
 
+
+// search box autocomplete. Delegated because the form arrives via the sanitized feed (no inline scripts).
+(function() {
+  let timer = null;
+  let controller = null;
+  document.addEventListener('input', function(e) {
+    const input = e.target;
+    if (!input || input.id !== 'soSearchInput' || !input.form) return;
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) return;
+    timer = setTimeout(async function() {
+      if (controller) controller.abort();
+      controller = new AbortController();
+      try {
+        const r = await fetch(input.form.getAttribute('action') + '?style=feed&search=' + encodeURIComponent(q), {signal: controller.signal});
+        if (!r.ok) return;
+        const d = await r.json();
+        const list = document.getElementById('soSearchList');
+        if (!list) return;
+        list.replaceChildren(...(d.data || []).map(function(k) {
+          const o = document.createElement('option');
+          o.value = k;
+          return o;
+        }));
+      } catch (err) {};
+    }, 200);
+  });
+})();

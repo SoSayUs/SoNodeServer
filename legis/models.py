@@ -838,6 +838,11 @@ class Statement(LegisModel):
         if int(version) >= 1:
             return ['hash','Meeting_obj','PersonName']
 
+    def block_conditions(self):
+        if self.Meeting_obj and self.Meeting_obj.Validator_obj and self.Meeting_obj.Validator_obj.is_valid:
+            return True
+        return False
+
     def required_for_validation(self):
         return ['Meeting_obj.signed']
     
@@ -1138,6 +1143,11 @@ class RepVote(LegisModel):
             version = self.modlVer
         if int(version) >= 1:
             return ['hash','PersonFullName','Motion_obj','VoteValue']
+
+    def block_conditions(self):
+        if self.Motion_obj and self.Motion_obj.Validator_obj and self.Motion_obj.Validator_obj.is_valid:
+            return True
+        return False
 
     def required_for_validation(self):
         return ['Motion_obj.signed']

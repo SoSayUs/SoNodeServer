@@ -407,7 +407,7 @@
             {% endif %}
         {% endfor %}
 
-        {% elif searchForm %}
+        {% elif searchForm and cards != 'home_list' %}
             {% include 'forms/search_form.html' %}
 
         {% comment %}
@@ -440,6 +440,9 @@
         {% endcomment %}
 
     {% elif cards == 'home_list' %}
+        {% if searchForm and page|to_int == 1 %}
+            {% include 'forms/search_form.html' %}
+        {% endif %}
         {% for post in feed_list %}
             {% with r=useractions|get_item:post.id %}
             {% if post.pointerType == 'Bill' %}

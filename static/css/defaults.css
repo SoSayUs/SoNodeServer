@@ -1376,6 +1376,26 @@ body a:hover{
   margin-right: auto;
   color: black;
 }
+/* search page form */
+#soSearchForm{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  width: 80%;
+  max-width: 700px;
+  margin: 3em auto 2em;
+}
+#soSearchForm input[type=search]{
+  flex: 1;
+  min-width: 0;
+  padding: 0.6em 0.9em;
+}
+#soSearchForm input[type=submit]{
+  flex: none;
+  padding: 0.6em 1.2em;
+  cursor: pointer;
+}
 .cosponsors > li {
   list-style: none;
 }

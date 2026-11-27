@@ -2,8 +2,11 @@
 
 <div class='drawer4'>
 <div class='navTop'>   
-    <div class='searchTab' id='searchBox'><a href='/search'>Search</a></div>
-    
+    {% if country %}
+    <div class='searchTab' id='searchBox'><a href='/sovote/search/{{ country.Name|lower }}'>Search</a></div>
+    {% else %}
+    <div class='searchTab' id='searchBox'><a href='/sovote/search'>Search</a></div>
+    {% endif %}
     {% if not debate and not committee and not reading and not personTerms and cards != 'bill_view' %}
     <div class='searchTab blue' id='trending' onclick='searchMobileSwitch("trending")'>Trending</div>
     {% endif %}
@@ -156,9 +159,11 @@
 {% if not hansard and not committee and not reading and not personTerms %}
 <div class='searchTabContent show block' id='trending'>
     <ul>
+        {% with trending=sidebarData|get_item:'trend_list' %}
         {% for t in trending %}
-            <li class='trending' id={{ t.id }}><a href='/keyword/{{ t.text }}' style='text-decoration:none;'>{{ t.text }} </a><span>({{ t.recentOccurences }})</span></li>
-        {% endfor %} 
+            <li class='trending'><a href='/sovote/search/{{ country.Name|lower }}?keyword={{ t.key|urlencode:"" }}'>{{ t.key|title }}</a><span>({{ t.recentOccurences }})</span></li>
+        {% endfor %}
+        {% endwith %}
         
     </ul>
 </div>

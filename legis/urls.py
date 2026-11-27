@@ -5,8 +5,8 @@ from django.urls import path, re_path
 
 urlpatterns = [
 
-    re_path('sovote/search/(?P<region>[\w-]+)', views.search_view, {'keyword':None}),
     re_path('sovote/search/(?P<region>[\w-]+)/(?P<keyword>(.*))', views.search_view),
+    re_path('sovote/search/(?P<region>[\w-]+)', views.search_view, {'keyword':None}),
     re_path('sovote/(?P<region>[\w-]+)', views.legislature_view),
     re_path('sovote', views.legislature_view, {'region':None}),
     # path('someta', views.someta_view),
