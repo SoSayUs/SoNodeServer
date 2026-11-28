@@ -1880,6 +1880,8 @@ def save_and_return(obj, update, log):
         if obj.id != None:
             new_obj = False
         obj = obj.propose_modification()
+    if obj.id and has_method(obj, 'get_hash_to_id') and obj.id != hash_obj_id(obj):
+        new_obj = True
     if new_obj:
         if func:
             obj.func = func

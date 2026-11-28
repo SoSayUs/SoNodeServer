@@ -40,35 +40,30 @@ def tally_salts(commits, reveals_by_created, hash_fn, creator_made_block):
             violations += 1
     return committed, revealed, violations
 
-
 def response_success_ratio(response_times, failures, interactions, window_start, cap, parse_dt):
     """
-    NodeReview.response_success = successful accesses / interactions for the period since the last reset.
-    response_times keeps at most `cap` entries (oldest dropped) while `interactions` keeps counting, so once the log is
-    full the successes are only a recent slice. Then count only the failures inside that same slice, otherwise a
-    healthy, busy node reads cap/interactions. 0.5 (neutral) when there is nothing to measure.
+    response_success = successes / (successes + failures), both counted over the SAME window.
+    Window = from window_start, or, when response_times is full (`cap` entries, oldest dropped),
+    from the oldest entry still logged. `interactions` is unused (kept so callers don't change).
+    0.5 (neutral) when there is nothing to measure.
     """
-    entries = []
-    for k in (response_times or {}):
-        try:
-            entries.append(parse_dt(k))
-        except Exception:
-            pass
-    successes = sum(1 for d in entries if d >= window_start)
-    if not interactions or interactions < successes:
-        return 0.5
-    if len(entries) >= cap and interactions > successes:
-        oldest = min(entries)
-        fails = 0
-        for k in (failures or {}):
+    def stamps(keys):
+        out = []
+        for k in (keys or ()):
             try:
-                if parse_dt(k) >= oldest:
-                    fails += 1
+                out.append(parse_dt(k))
             except Exception:
                 pass
-        interactions = successes + fails
-    return successes / interactions if interactions else 0.5
+        return out
 
+    ok = stamps(response_times)
+    start = window_start
+    if ok and len(ok) >= cap:
+        start = max(start, min(ok))
+    successes = sum(1 for d in ok if d >= start)
+    fails = sum(1 for d in stamps(failures) if d >= start)
+    total = successes + fails
+    return successes / total if total else 0.5
 
 def block_report(hours=3):
     """Per target: blocks created in the window and, for rejected ones, why (Block.notes fail_position / fail_dt)."""

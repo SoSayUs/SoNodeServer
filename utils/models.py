@@ -3662,7 +3662,7 @@ def compute_creator_reveal_violations(log_dt_start, log_dt_end):
             results[node_id] = max_violations or 1
 
     return results
-    
+
 def compute_reveal_success(log_dt_start, log_dt_end):
     """
     Returns:
@@ -3672,23 +3672,18 @@ def compute_reveal_success(log_dt_start, log_dt_end):
     reviewer-credibility step — this is a directly observable fact per
     reviewer, not an opinion to be checked against consensus.
     """
-    from django.db.models import Avg
+    from django.db.models import Avg, F
     from network.models import NodeReview
 
-    # A NodeReview is a latest-state snapshot whose lastUpdate is rewritten on every broadcast (~10 min), so at
-    # compute time every row's lastUpdate is inside the CURRENT hour. An upper bound of log_dt_end therefore
-    # matched nothing, and this metric was always empty (every node read the 0.5 default).
-    reviews = NodeReview.objects.filter(
-        lastUpdate__gte=log_dt_start,
-    )
-
     scores = (
-        reviews
+        NodeReview.objects
+        .filter(lastUpdate__gte=log_dt_start)
+        .exclude(CreatorNode_obj=F("TargetNode_obj"))
+        .exclude(reveal_success__range=(0.5 - 1e-9, 0.5 + 1e-9))  # default = no commits seen
         .values("TargetNode_obj")
         .annotate(avg_reveal_success=Avg("reveal_success"))
     )
-
-    return {row["TargetNode_obj"]: row["avg_reveal_success"] or 0.5 for row in scores}
+    return {row["TargetNode_obj"]: row["avg_reveal_success"] for row in scores}
 
 def compute_job_success(log_dt_start, log_dt_end):
     """
@@ -4043,8 +4038,8 @@ def compute_node_trust():
 
         # Runs once per hour. Gain half-life = ln(0.5)/ln(1-0.01) ~ 69h (~3 days): ~21% of the gap to observed_trust
         # closes per day, ~90% takes ~10 days. (At 0.10 it was 92% in a day.) Loss stays fast on purpose.
-        TRUST_GAIN_RATE = 0.05
-        TRUST_LOSS_RATE = 0.15
+        TRUST_GAIN_RATE = 0.06
+        TRUST_LOSS_RATE = 0.12
         lr = TRUST_LOSS_RATE if observed_trust < previous_trust else TRUST_GAIN_RATE
 
         updated_trust = (
@@ -4069,15 +4064,29 @@ def compute_node_trust():
         # node.trust_score = updated_trust
         node.influence_score = math.sqrt(updated_trust)
         node.score_dt = now_utc()
-
+        
         review = review_map.get(node_id, None)
         if review:
             review.trust_score = updated_trust
-            review.interactions = 0
-            review.response_times = {}   # same period as interactions, see broadcast_dp
             updated_reviews.append(review)
+
+    NodeReview.objects.bulk_update(updated_reviews, ['trust_score'])
+    # Start a new response period (interactions + response_times are one period, see broadcast_dp).
+    # Reset EVERY one of this node's own reviews that has counters, not just the review_map row.
+    NodeReview.objects.filter(
+        CreatorNode_obj_id=self_node_id,
+        TargetNode_obj_id__in=list(nodes),
+        interactions__gt=0,
+    ).update(interactions=0, response_times={})
+
+    #     review = review_map.get(node_id, None)
+    #     if review:
+    #         review.trust_score = updated_trust
+    #         review.interactions = 0
+    #         review.response_times = {}   # same period as interactions, see broadcast_dp
+    #         updated_reviews.append(review)
         
-    NodeReview.objects.bulk_update(updated_reviews, ['trust_score','interactions','response_times'])
+    # NodeReview.objects.bulk_update(updated_reviews, ['trust_score','interactions','response_times'])
     # Persist the scores. These are Node.no_sign_fields (local-only), so they are written directly.
     # Do NOT use node.save() here: Node.save() silently writes nothing for a locked node (one in a validated
     # block, i.e. every live node), which left trust_score at its 0.5 default.

@@ -1368,7 +1368,7 @@ def tester_queue(obj=None):
     from posts.models import Post, Update, Spren, ImageFile
     from legis.models import  BillText, District, RepVote, Motion, Bill
     from posts.models import Region
-    from utils.utils import superDelete, get_model_prefix, get_self_node, round_time, sigData_to_hash
+    from utils.utils import superDelete, get_operator_obj, get_self_node, round_time, sigData_to_hash
     # # operatorData = get_operatorData()
     self_node = get_self_node()
     self_node_id = self_node.id
@@ -1376,8 +1376,15 @@ def tester_queue(obj=None):
 
     from utils.salt_report import block_report, salt_report
     block_report(3); salt_report(3)
-
-    # prnt('loaded')
+    from network.models import NodeReview
+    for r in NodeReview.objects.filter(CreatorNode_obj_id=get_operator_obj('self_nodeId'),
+                                    TargetNode_obj_id='nodSo4P4nQIHWZFavdJ').order_by('-created')[:6]:
+        rt = r.response_times or {}
+        prnt(r.id, r.created, r.interactions, len(rt), min(rt) if rt else None, len(r.failures or {}))
+    prnt()
+    r = NodeReview.objects.filter(CreatorNode_obj_id=get_operator_obj('self_nodeId'),
+                              TargetNode_obj_id='nodSo4P4nQIHWZFavdJ').first()
+    prnt(r.id, r.created, r.interactions)
     # time.sleep(10)
     # xml_container = driver.find_element(By.ID, 'webkit-xml-viewer-source-xml')
     # xml_text = xml_container.get_attribute('innerHTML')
