@@ -1800,23 +1800,28 @@ def check_validation_consensus(block=None, do_mark_valid=True, create_val=True, 
                 validator_list = validator_list + [block.CreatorNode_obj.id]
 
     if block.Tx_obj:
-        if not block.Tx_obj.SenderWallet_obj:
+        if not block.Tx_obj.SenderWallet_obj: # is reward block
             carry_on = False
             if 'BlockReward' in block.Tx_obj.re:
                 if block.Tx_obj.re['BlockReward'] == block.id:
-                    # inputted block with reward
-                    carry_on = True
+                    # inputted block with its reward
+                    transaction_is_valid, transaction_consensus_found, transaction_validators = check_validators(block.Tx_obj, {'block_delay':region_block_delay,'next_block':next_block,'block':block}, do_mark_valid=False, broadcast_if_unknown=broadcast_if_unknown)
+                    prnt('transaction_is_valid',transaction_is_valid,'transaction_consensus_found',transaction_consensus_found)
+                    if not transaction_consensus_found:
+                        return False, False, []
+                    if transaction_is_valid and transaction_consensus_found:
+                        carry_on = True
                     if not block.Tx_obj.SenderBlock_obj:
                         block.Tx_obj.SenderBlock_obj = block
                         block.Tx_obj.save(update_fields=['SenderBlock_obj'])
                 elif block.Blockchain_obj.genesisId == block.Tx_obj.ReceiverWallet_obj.id:
-                    # inputted wallet reward block
+                    # inputted wallet chain receiver block
                     # below will check validators of corresponding reward block
 
                     if not block.Tx_obj.SenderBlock_obj:
                         from utils.utils import request_is_valid, get_chain_id
                         if request_is_valid(block.Tx_obj.senderBlockId, vals=10, chain=block.Tx_obj.networkChain):
-                            # should get SenderBlock_obj validators?
+                            # should get SenderBlock_obj validators and check for itself?
                             prnt('request_is_valid result True')
                             # return True, True, []
                             carry_on = True
