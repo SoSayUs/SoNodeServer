@@ -1805,7 +1805,7 @@ def check_validation_consensus(block=None, do_mark_valid=True, create_val=True, 
             if 'BlockReward' in block.Tx_obj.re:
                 if block.Tx_obj.re['BlockReward'] == block.id:
                     # inputted block with its reward
-                    transaction_is_valid, transaction_consensus_found, transaction_validators = check_validators(block.Tx_obj, {'block_delay':region_block_delay,'next_block':next_block,'block':block}, do_mark_valid=False, broadcast_if_unknown=broadcast_if_unknown)
+                    transaction_is_valid, transaction_consensus_found, transaction_validators = check_validators(block.Tx_obj, {'block_delay':block_delay,'next_block':next_block,'block':block}, do_mark_valid=False, broadcast_if_unknown=broadcast_if_unknown)
                     prnt('transaction_is_valid',transaction_is_valid,'transaction_consensus_found',transaction_consensus_found)
                     if not transaction_consensus_found:
                         return False, False, []
