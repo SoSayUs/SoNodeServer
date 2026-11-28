@@ -3176,6 +3176,9 @@ def tasker(dt, test=False):
     from utils.locked import check_validation_consensus
     result = {'dt':dt_to_string(dt),'now_utc':dt_to_string(now_utc())}
 
+    b = Block.objects.filter(id='blcSo2N9zRp29Pqybtr7XISp').first()
+    if b:
+        b.is_not_valid()
     # skip if start time is excessively delayed
     difference = now_utc() - dt
     diff_mins = difference.total_seconds() / 60
@@ -4064,7 +4067,7 @@ def compute_node_trust():
         # node.trust_score = updated_trust
         node.influence_score = math.sqrt(updated_trust)
         node.score_dt = now_utc()
-        
+
         review = review_map.get(node_id, None)
         if review:
             review.trust_score = updated_trust
