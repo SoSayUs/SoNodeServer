@@ -33,7 +33,6 @@ from utils.utils import (
 )
 
 
-
 import platform
 import os
 if platform.system() == 'Darwin':
@@ -1179,7 +1178,8 @@ def set_model_attrs(obj, data, user=None, dt=None, skip_user_check=False, skip_f
     from django.contrib.contenttypes.models import ContentType
     from utils.locked import sort_for_sign
     prnt('-set_model_attrs',obj,get_missing_blocks,debug)
-    
+
+    skip_fields = declare_var(skip_fields, ['suspended_dt','expelled_dt','activeNode']) # some node fields that are local only
     updatedDB = False
     updated_fields = []
     run_on_block_confirmation = False
@@ -1354,7 +1354,7 @@ def set_model_attrs(obj, data, user=None, dt=None, skip_user_check=False, skip_f
                             if obj.suspended_dt and getattr(obj, f.name):
                                 if obj.suspended_dt < value:
                                     obj.suspended_dt = None
-                            if str(getattr(obj, f.name)) != value:
+                            if str(getattr(obj, f.name)) != dt_to_string(value):
                                 updatedDB = True
                                 updated_fields.append(f.name)
                             setattr(obj, f.name, value)
