@@ -33,7 +33,7 @@ import django_rq
 
 _number_of_peers = 2 # used for downstream_broadcast
 failure_range = 1.1 # minimum number of hours since last access for node to receive suspended_dt
-recent_failure_count = 140 # minimum number of fails for node to receive suspended_dt
+recent_failure_count = 30 # minimum number of fails for node to receive suspended_dt
 fails_to_strike = 10 # x failures == 1 strike
 recent_failure_range = 2 # how many days between strikes for node if x failures
 too_many_strike_count = 10 # deactivate node after x strikes
@@ -1325,6 +1325,10 @@ class Node(models.Model):
             prnt('last_accessed',last_accessed,last_accessed.accessed)
         except Exception as e:
             prnt('err1', str(e))
+        if self.suspended_dt and last_accessed and last_accessed.accessed and last_accessed.accessed > self.suspended_dt:
+            self.suspended_dt = None
+            self.save(update_fields=['suspended_dt'])
+            return True
         if last_accessed and last_accessed.accessed and last_accessed.accessed < now_utc() - datetime.timedelta(minutes=30):
             total_failures, recent_failures = self.get_failures()
             prnt('last_accessed',last_accessed,'total_failures',total_failures,'recent_failures',recent_failures)
@@ -1632,6 +1636,8 @@ class Node(models.Model):
                     self.updated_on_node = now_utc()
                     prnt('saved Node block 2')
                     super(Node, self).save(*args, **kwargs)
+                else:
+                    prnt('node not saved')
             elif not is_locked(self) or bypass_lock:
                 from accounts.models import UserPubKey
                 if bypass_upk_block:
