@@ -345,11 +345,11 @@ def process_received_data(received_data, block_dict=None, downstream_worker=True
                         elif obj._meta.object_name == 'Node':
                             val_err += 'N'
                             is_active = True
-                            if obj.expelled_dt or i['expelled_dt']:
+                            if obj.expelled_dt or not value_is_none(i['expelled_dt']):
                                 # handle disavowed claims appropriately
                                 val_err += '1'
                                 pass
-                            if obj.suspended_dt and i['suspended_dt'] == 'None':
+                            if obj.suspended_dt and value_is_none(i['suspended_dt']):
                                 val_err += '2'
                                 is_active = obj.assess_activity()
                             if is_active:
