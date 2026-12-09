@@ -3460,7 +3460,7 @@ def send_for_validation(log=None, gov=None, force_send=False):
                 items = sorted(data, key=data_sort_priority)
                 items = get_all_objects(items)
                 prnt('func2:',func,len(data))
-            if 'gov_level' in log.data:
+            if 'gov_level' in log.data and log.data['gov_level']:
                 gov_level = log.data['gov_level']
             elif items and any(i for i in items if i._meta.object_name == 'Government'):
                 for i in items:
@@ -3893,7 +3893,7 @@ def compute_node_trust():
 
     nodes = {n.id: n for n in Node.objects.exclude(activated_dt=None)}
 
-    reviews = NodeReview.objects.filter(TargetNode_obj__id__in=nodes, CreatorNode_obj__id__in=nodes, lastUpdate__gte=now_utc() - datetime.timedelta(minutes=120)).only('TargetNode_obj__id','CreatorNode_obj__id','response_success','job_success','trust_score','interactions','failures','lastUpdate').order_by('TargetNode_obj','CreatorNode_obj')
+    reviews = NodeReview.objects.filter(TargetNode_obj__id__in=nodes, CreatorNode_obj__id__in=nodes, lastUpdate__gte=now_utc() - datetime.timedelta(minutes=120)).only('TargetNode_obj__id','CreatorNode_obj__id','response_success','job_success','trust_score','interactions','failures','lastUpdate','accessed').order_by('TargetNode_obj','CreatorNode_obj')
     updated_reviews = []
 
     review_map = {}
@@ -3905,15 +3905,19 @@ def compute_node_trust():
         prnt('r',target_id,creator_id)
 
         recent_failures = 0
+        fail_cutoff = now - datetime.timedelta(days=recent_failure_range)
+        if r.accessed and r.accessed > fail_cutoff:
+            fail_cutoff = r.accessed
         if r.failures:
             for dt_str, value in r.failures.items():
                 try:
                     dt = string_to_dt(dt_str)
                 except:
                     dt = string_to_dt(value)
-                if dt > now - datetime.timedelta(days=recent_failure_range):
+                if dt > fail_cutoff:
                     prnt('fail dt:',dt)
                     recent_failures += 1
+
         prnt('recent_failures',recent_failures)
         peer_reviews[target_id].append({
         "TargetNode_obj": target_id,
@@ -4038,8 +4042,8 @@ def compute_node_trust():
 
         # Runs once per hour. Gain half-life = ln(0.5)/ln(1-0.01) ~ 69h (~3 days): ~21% of the gap to observed_trust
         # closes per day, ~90% takes ~10 days. (At 0.10 it was 92% in a day.) Loss stays fast on purpose.
-        TRUST_GAIN_RATE = 0.06
-        TRUST_LOSS_RATE = 0.12
+        TRUST_GAIN_RATE = 0.01
+        TRUST_LOSS_RATE = 0.10
         lr = TRUST_LOSS_RATE if observed_trust < previous_trust else TRUST_GAIN_RATE
 
         updated_trust = (
