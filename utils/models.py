@@ -3893,15 +3893,19 @@ def compute_node_trust():
 
     nodes = {n.id: n for n in Node.objects.exclude(activated_dt=None)}
 
-    reviews = NodeReview.objects.filter(TargetNode_obj__id__in=nodes, CreatorNode_obj__id__in=nodes, lastUpdate__gte=now_utc() - datetime.timedelta(minutes=120)).only('TargetNode_obj__id','CreatorNode_obj__id','response_success','job_success','trust_score','interactions','failures','lastUpdate','accessed').order_by('TargetNode_obj','CreatorNode_obj')
+    reviews = NodeReview.objects.filter(TargetNode_obj__id__in=nodes, CreatorNode_obj__id__in=nodes, lastUpdate__gte=now_utc() - datetime.timedelta(minutes=120)).only('TargetNode_obj__id','CreatorNode_obj__id','response_success','job_success','trust_score','interactions','failures','lastUpdate','accessed').order_by('TargetNode_obj','CreatorNode_obj','-lastUpdate')
     updated_reviews = []
 
     review_map = {}
     peer_reviews = defaultdict(list)
+    seen_pairs = set()
     for r in reviews:
         target_id, creator_id = r.TargetNode_obj_id, r.CreatorNode_obj_id  # *_id: no per-review Node query
         if target_id == creator_id:
             continue  # a node's review of itself is never evidence (it could claim any interactions/scores)
+        if (target_id, creator_id) in seen_pairs:
+            continue  # hourly snapshot rows: only the newest per reviewer/target counts (ordered -lastUpdate)
+        seen_pairs.add((target_id, creator_id))
         prnt('r',target_id,creator_id)
 
         recent_failures = 0
@@ -3912,8 +3916,11 @@ def compute_node_trust():
             for dt_str, value in r.failures.items():
                 try:
                     dt = string_to_dt(dt_str)
-                except:
-                    dt = string_to_dt(value)
+                except Exception:
+                    try:
+                        dt = string_to_dt(value)
+                    except Exception:
+                        continue
                 if dt > fail_cutoff:
                     prnt('fail dt:',dt)
                     recent_failures += 1
@@ -4035,7 +4042,7 @@ def compute_node_trust():
 
         observed_trust = total_weighted_score / total_weight if total_weight > 0 else 0.5
 
-        TRUST_FLOOR = 0.05
+        TRUST_FLOOR = 0.1
         TRUST_CEILING = 0.99
 
         previous_trust = node.trust_score or 0.5
@@ -4459,7 +4466,7 @@ def connect_to_node(node, url, data=None, self_node=None, content=None, headers=
                     if response:
                         prnt('-connect fail',str(response.content)[:650])
                     if node:
-                        node.add_failure(note=url, self_node=self_node)
+                        node.add_failure(note=f"{url} {getattr(response, 'status_code', type(response).__name__)}", self_node=self_node)
                     return False, response
         else:
             return False, None
