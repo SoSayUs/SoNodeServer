@@ -113,7 +113,7 @@ def summarize_meetings(special=None, post=None, dt=None, max_mins=45):
         
         if post.Update_obj:
             all_jobs = []
-            topics = post.Update_obj.data['Terms']
+            topics = post.Update_obj.data.get('Terms', [])
             for topic in topics:
                 for key, value in topic.items():
                     prntn('topic',key,'count:',value, now_utc())
