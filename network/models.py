@@ -1531,7 +1531,9 @@ class Node(models.Model):
 
     def accessed(self, response_time=None, address_type='address', self_node=None):
         prntDebug('-node accessed',self,address_type)
-        if not self_node or isinstance(self_node, models.Model):
+        if self_node and isinstance(self_node, models.Model):
+            self_node_id = self_node.id
+        else:
             self_node_id = get_operator_obj('self_nodeId')
         if self_node_id and self_node_id != self.id:
             review = NodeReview.objects.filter(TargetNode_obj=self, CreatorNode_obj__id=self_node_id).only('lastUpdate','avg_response_time','response_times','accessed','interactions').first()
