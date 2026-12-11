@@ -1374,17 +1374,11 @@ def tester_queue(obj=None):
     self_node_id = self_node.id
     # self_node_id = get_operator_obj("self_nodeId")
 
-    from utils.salt_report import block_report, salt_report
-    block_report(3); salt_report(3)
+    from collections import Counter
     from network.models import NodeReview
-    for r in NodeReview.objects.filter(CreatorNode_obj_id=get_operator_obj('self_nodeId'),
-                                    TargetNode_obj_id='nodSo4P4nQIHWZFavdJ').order_by('-created')[:6]:
-        rt = r.response_times or {}
-        prnt(r.id, r.created, r.interactions, len(rt), min(rt) if rt else None, len(r.failures or {}))
-    prnt()
-    r = NodeReview.objects.filter(CreatorNode_obj_id=get_operator_obj('self_nodeId'),
-                              TargetNode_obj_id='nodSo4P4nQIHWZFavdJ').first()
-    prnt(r.id, r.created, r.interactions)
+    for x in NodeReview.objects.filter(TargetNode_obj__node_name='Dizzy').exclude(failures=None):
+        print(x.CreatorNode_obj_id, len(x.failures), x.accessed, x.last_fail, min(x.failures), max(x.failures))
+        print(Counter(x.failures.values()).most_common(5))
     # time.sleep(10)
     # xml_container = driver.find_element(By.ID, 'webkit-xml-viewer-source-xml')
     # xml_text = xml_container.get_attribute('innerHTML')
