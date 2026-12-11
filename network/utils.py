@@ -2389,7 +2389,7 @@ def resolve_chain_fork(chainId, request_count=50, node_count=50, starting_hash=N
 
     self_node = get_self_node()
     operatorData = get_operatorData()
-    node_data = get_relevant_nodes(blockchain=chainId, exclude_list=[self_node.id], strings_only=False)
+    node_data = get_relevant_nodes(genesisId=chainId, exclude_list=[self_node.id], strings_only=False)
 
     k = min(node_count * 2, len(node_data['relevant_nodes']))
     node_list = dict(
