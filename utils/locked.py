@@ -2994,6 +2994,8 @@ def get_relevant_nodes(dt=None, genesisId=None, chains=None, blockchain=None, pl
                 blockchain = Blockchain.objects.filter(genesisId=blockchain).only('genesisType','genesisId').first()
             elif is_id(genesisId) and get_pointer_type(genesisId) != 'Blockchain':
                 blockchain = None
+            elif blockchain and isinstance(blockchain, str):
+                genesisId = blockchain
             if not sublist:
                 sublist = 'active'
             from django.db import models
