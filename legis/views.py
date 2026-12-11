@@ -8,15 +8,15 @@ from posts.utils import (
     get_cookies, get_regions_and_govs, get_chambers, set_session_data, algorithim, fetch_updated_objs,
     get_index, get_trending, get_user_sending_data, nav_item, get_user_data, getTrendingTop, default_setup,
     algorithim, get_trending_keys, paginater, get_useractions, render_view, get_regions, get_isMobile, default_context,
-    get_sort_order
+    get_sort_order, get_played_posts
     )
 from posts.models import Region, Post, Spren
 from utils.models import skipwords
 from legis.models import BillText,Bill,Meeting,Statement,Motion,RepVote,Election,Person
 from utils.utils import prnt, now_utc, is_id, get_post_id, get_operator_obj
 
-from django.db.models import Q, F, Exists, OuterRef, Subquery
-from accounts.models import Play
+from django.db.models import Q, F
+from accounts.models import User
 import datetime
 from collections import Counter
 import pytz
@@ -37,20 +37,20 @@ def plays_view(request, region):
 
     country_dict, gov_dict, subRegions, subGovernments = get_regions_and_govs(region)
     user_data, user = get_user_data(request)
-    subtitle = ''
+    if not user:
+        # feed/index fetches send ?user=<id>; needed when logged in on a different node
+        user_id = request.GET.get('user', None)
+        if user_id and is_id(user_id):
+            user = User.objects.filter(id=user_id).first()
+    login_required = not user
     if user:
-        plays = (Play.objects.filter(User_obj=user, Post_obj=OuterRef('pk'), voteValue__isnull=False)
-                    .exclude(voteValue__in=['', 'none']).exclude(rmv=True))
-        posts = (Post.objects.filter(Exists(plays))
-                    .annotate(played=Subquery(plays.order_by('-lastUpdate').values('lastUpdate')[:1]))
-                    .order_by(F('played').desc(nulls_last=True), '-DateTime'))
+        posts = get_played_posts(user)
     else:
         posts = Post.objects.none()
-        subtitle = 'Login to see your plays'
 
     context = default_context(request, posts, 'home_list', [])
     context['feed_title'] = title
-    context['subtitle'] = subtitle
+    context['loginRequired'] = login_required
     return render_view(request, context, country_dict, 'legis')
 
 def house_or_senate_hansards_view(request, region):

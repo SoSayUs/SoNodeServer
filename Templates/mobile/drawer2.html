@@ -7,18 +7,17 @@
         <div class='searchTab right'><span class="material-icons">help</span></div>
     </div>
     <div class='mobileNavigation'>
-        {% comment %}
-        <div class='searchTabContent stayShowing block' id='messages'>
+        <div class='searchTabContent stayShowing block' id='plays'>
             <ul>
-                {% for n in notifications %}
-                    <li class='notification' id={{ n.id }}><a href={{ n.link }} style='text-decoration:none;'>{{ n.title }}</a><span onclick="removeNotification('{{ n.id }}')">X</span></li>
-                {% endfor %} 
+                {% if user.id %}
+                    {% for p in plays %}
+                        <li class='notification' id='play-{{ p.id }}' data-pointer='{{ p.pointerId }}' data-update='{{ p.updateId }}' data-network='{{ p.networkChain }}'><a href='{{ p.link }}' style='text-decoration:none;'>{{ p.title }}</a><span onclick="unplay('{{ p.id }}')">X</span></li>
+                    {% endfor %}
+                {% else %}
+                    <li style="cursor: pointer;" onclick="modalPopUp('Login', '/accounts/login-signup')">Login to see your plays</li>
+                {% endif %}
             </ul>
         </div>
-        {% endcomment %}
-    
-    
-
     </div>
 
 

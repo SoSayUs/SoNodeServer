@@ -870,6 +870,30 @@ async function react(item, iden, code=null, button=null){
   }
 
 }
+async function unplay(postId) {
+  const li = document.getElementById('play-' + postId);
+  if (!li) { return; };
+  userData = get_stored_userData();
+  if (userData == null || userData == 'null') {
+    modalPopUp('Login / Signup', '/accounts/login-signup');
+    return;
+  };
+  var addr = await myVar('last_accessed_url');
+  if (!addr) { addr = ''; };
+  const user_id = await myVar('user_id');
+  const item = {
+    'item': 'none',
+    'post_id': postId,
+    'element': li,
+    'ids': {'pointerId': li.dataset.pointer, 'updateId': li.dataset.update, 'networkChain': li.dataset.network},
+    'onDone': function() { li.remove(); },
+  };
+  makeAjaxRequest({}, addr + '/accounts/reaction/' + postId + '/none?user=' + user_id, item)
+    .then(signReturnInteraction)
+    .catch(error => {
+      console.error('There was a problem with the AJAX request:', error);
+  });
+};
 async function signReturnInteraction({ response, item }) {
   console.log('-signReturnInteraction',response)
   message = response['message'];
@@ -905,14 +929,22 @@ async function signReturnInteraction({ response, item }) {
       }
       data.postId = item.post_id
 
-      const reactionBar = document.getElementById(item.post_id);
-      const pointerId = reactionBar.querySelector('.pointer_id').dataset.id;
-      data.pointerId = pointerId;
-      const updateId = reactionBar.querySelector('.update_id').dataset.id;
-      data.updateId = updateId;
-      console.log(pointerId, updateId);
-      const network_id = reactionBar.querySelector('.network_id').dataset.id;
-      data.networkChain = network_id;
+      if (item.ids) {
+        // no reactionBar on page (e.g. unplay from drawer2)
+        var pointerId = item.ids.pointerId;
+        data.pointerId = pointerId;
+        data.updateId = item.ids.updateId;
+        data.networkChain = item.ids.networkChain;
+      } else {
+        const reactionBar = document.getElementById(item.post_id);
+        var pointerId = reactionBar.querySelector('.pointer_id').dataset.id;
+        data.pointerId = pointerId;
+        const updateId = reactionBar.querySelector('.update_id').dataset.id;
+        data.updateId = updateId;
+        console.log(pointerId, updateId);
+        const network_id = reactionBar.querySelector('.network_id').dataset.id;
+        data.networkChain = network_id;
+      };
 
       const card = document.getElementById(pointerId);
       if (card) {
@@ -998,6 +1030,7 @@ async function signReturnInteraction({ response, item }) {
                 console.log("data['voteValue']",data['voteValue'])
                   if (data['voteValue'] == 'none'){
                     li.classList.remove('active');
+                    if (item.onDone) { item.onDone(); };
                   } else {
                     li.classList.add('active');
                   }
@@ -3348,6 +3381,10 @@ async function load_queue() {
                 const $newSidebarContent = $newSidebar.contents().clone().hide();
                 $currentSidebar.empty().append($newSidebarContent);
                 $newSidebarContent.fadeIn(500);
+              };
+              const $newDrawer2 = $response.find(".drawer2");
+              if ($newDrawer2.length) {
+                $(".drawer2").html(sanitizeWithException($newDrawer2.html(), ["modalPopUp", "unplay"]));
               };
               const $newMobileSidebar = $response.find(".drawer4");
               if ($newMobileSidebar.length) {

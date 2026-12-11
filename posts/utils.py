@@ -78,6 +78,8 @@ def default_setup(request, title=None, region=None, plugin=None):
         context = get_index(request, country_dict, gov_dict)
         context['sidebarData'] =  get_trending(request, country_dict, current_chamber=current_chamber_name, all_chambers=all_chambers)
         context = get_user_sending_data(user_id, context)
+        if context.get('is_mobile'):
+            context['plays'] = get_user_plays(context.get('user'))
         request = set_session_data(request, country_dict, gov_dict, subRegions, subGovernments, current_chamber_name)
         if plugin:
             context['index_template'] = f"{plugin}/templates/utils/index.html"
@@ -377,6 +379,50 @@ def get_user_data(request):
     except Exception as e:
         prnt('get_user_data err 2',str(e))
         return userData, None
+
+def get_played_posts(user):
+    # posts the user has played (voteValue set, not removed), newest play first
+    from django.db.models import Exists, OuterRef, Subquery, F
+    plays = (Play.objects.filter(User_obj=user, Post_obj=OuterRef('pk'), voteValue__isnull=False)
+                .exclude(voteValue__in=['', 'none']).exclude(rmv=True))
+    return (Post.objects.filter(Exists(plays))
+                .annotate(played=Subquery(plays.order_by('-lastUpdate').values('lastUpdate')[:1]))
+                .order_by(F('played').desc(nulls_last=True), '-DateTime'))
+
+def get_post_title(post):
+    title = None
+    try:
+        p = post.Pointer_obj
+        if post.pointerType == 'Bill':
+            title = ' '.join([t for t in [p.NumberCode, p.ShortTitle or p.Title] if t])
+        elif post.pointerType == 'Meeting':
+            title = p.Title
+        elif post.pointerType == 'Statement':
+            title = p.SubjectOfBusiness or p.PersonName
+        elif post.pointerType == 'Motion':
+            title = p.Subject or p.MotionText
+    except Exception as e:
+        prnt('get_post_title err', str(e))
+    title = (title or post.pointerType or 'Post').strip()
+    return title if len(title) <= 80 else title[:77] + '...'
+
+def get_user_plays(user, limit=25):
+    plays = []
+    if user:
+        for post in get_played_posts(user).select_related('Update_obj')[:limit]:
+            try:
+                link = post.get_absolute_url()
+            except Exception:
+                link = ''
+            plays.append({
+                'id': post.id,
+                'title': get_post_title(post),
+                'link': link,
+                'pointerId': post.pointerId,
+                'updateId': post.Update_obj.id if post.Update_obj else '',
+                'networkChain': post.networkChain,
+            })
+    return plays
 
 def get_user_sending_data(user, context):
     prnt('-get_user_sending_data',user)

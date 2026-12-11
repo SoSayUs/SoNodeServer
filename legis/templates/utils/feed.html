@@ -443,6 +443,11 @@
         {% if searchForm and page|to_int == 1 %}
             {% include 'forms/search_form.html' %}
         {% endif %}
+        {% if loginRequired %}
+            <div class='card'>
+                <div style="margin:auto;margin-top:20px;cursor:pointer;" onclick="modalPopUp('Login', '/accounts/login-signup')">Login to see your plays</div>
+            </div>
+        {% endif %}
         {% for post in feed_list %}
             {% with r=useractions|get_item:post.id %}
             {% if post.pointerType == 'Bill' %}
