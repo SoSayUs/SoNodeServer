@@ -849,7 +849,6 @@ class Notification(models.Model):
             super(Notification, self).delete()
 
 
-
 class Play(models.Model):
     id = BinaryBase62Field(max_byte_length=30, primary_key=True, default=None)
     networkChain = BinaryBase62Field(max_byte_length=30, null=True, blank=True)

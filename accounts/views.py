@@ -1319,6 +1319,8 @@ def receive_interaction_data_view(request):
                         prnt('addon not valid2')
                         return JsonResponse({'message' : 'Invalid addon2'})
                 if is_valid:
+                    # if play_reqs_is_valid(data):
+
                     xModel = get_or_create_model(data['objType'], id=data['id'])
                     xModel, good = sync_and_share_object(xModel, data, skip_verify=True)
                     prnt('good',good)
@@ -1360,7 +1362,8 @@ def reaction_view(request, iden, item):
         addon_fields = {}
         action = Play.objects.filter(User_obj__id=user['id'], postId=post.id).first()
         if not action:
-            action = Play(User_obj_id=user['id'], Post_obj=post, postId=post.id, pointerId=post.pointerId, created=now_utc(), id=hash_obj_id('Play', length=Play.iden_length, specific_data=f"Play_{user['id']}_{dt_to_string(now_utc())}"))
+            action = Play(User_obj_id=user['id'], Post_obj=post, postId=post.id, pointerId=post.pointerId, created=now_utc())
+            action.id = hash_obj_id(action)
 
         pointer = post.get_pointer(set_pointer=False)
         if pointer:
