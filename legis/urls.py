@@ -12,6 +12,7 @@ urlpatterns = [
     # path('someta', views.someta_view),
     re_path('profile/(?P<region>[\w-]+)/(?P<name>(.*))/(?P<iden>(.*))', views.representative_view),
 
+    path('plays', views.plays_view, {'region':'none'}),
     path('debates', views.house_or_senate_hansards_view, {'region':'none'}),
     re_path('(?P<region>[\w-]+)/debates', views.house_or_senate_hansards_view),
     

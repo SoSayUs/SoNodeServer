@@ -362,9 +362,11 @@ def get_user_data(request):
         userData = None
     try:
         if request.user.is_authenticated:
+            prnt('request.user',request.user)
             return userData, request.user
         else:
             user_id = request.GET.get('userId', '')
+            prnt('user_id',user_id)
             # prnt(request.COOKIES['userData'])
             try:
                 user = User.objects.filter(id=user_id).first()

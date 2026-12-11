@@ -15,7 +15,8 @@ from utils.models import skipwords
 from legis.models import BillText,Bill,Meeting,Statement,Motion,RepVote,Election,Person
 from utils.utils import prnt, now_utc, is_id, get_post_id, get_operator_obj
 
-from django.db.models import Q, F
+from django.db.models import Q, F, Exists, OuterRef, Subquery
+from accounts.models import Play
 import datetime
 from collections import Counter
 import pytz
@@ -25,6 +26,32 @@ from operator import itemgetter as _itemgetter
 import re
 
 
+
+def plays_view(request, region):
+    style = request.GET.get('style', 'preload')
+    prnt('-plays_view', style)
+    title = 'Plays'
+    r = default_setup(request, title, region, 'legis')
+    if r:
+        return r
+
+    country_dict, gov_dict, subRegions, subGovernments = get_regions_and_govs(region)
+    user_data, user = get_user_data(request)
+    subtitle = ''
+    if user:
+        plays = (Play.objects.filter(User_obj=user, Post_obj=OuterRef('pk'), voteValue__isnull=False)
+                    .exclude(voteValue__in=['', 'none']).exclude(rmv=True))
+        posts = (Post.objects.filter(Exists(plays))
+                    .annotate(played=Subquery(plays.order_by('-lastUpdate').values('lastUpdate')[:1]))
+                    .order_by(F('played').desc(nulls_last=True), '-DateTime'))
+    else:
+        posts = Post.objects.none()
+        subtitle = 'Login to see your plays'
+
+    context = default_context(request, posts, 'home_list', [])
+    context['feed_title'] = title
+    context['subtitle'] = subtitle
+    return render_view(request, context, country_dict, 'legis')
 
 def house_or_senate_hansards_view(request, region):
     style = request.GET.get('style', 'preload')
