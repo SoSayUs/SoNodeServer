@@ -2,6 +2,7 @@
 {% load static %}
 <div id="response-wrapper">
 {% if is_mobile %}
+    <span id='recentPlays' data-count='{{ recent_plays|default:0 }}' style='display:none;'></span>
     <div class='mobileNavigation'>
     <div class="mobileNavContent">
     <ul id='userProfile'>
