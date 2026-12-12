@@ -870,17 +870,48 @@ async function react(item, iden, code=null, button=null){
   }
 
 }
-async function load_plays_drawer() {
+var drawer_fetch_ids = {};
+function set_plays_badge(count) { set_nav_badge('playsBadge', count); };
+function set_alerts_badge(count) { set_nav_badge('alertsBadge', count); };
+function set_nav_badge(badge_id, count) {
+  const badge = document.getElementById(badge_id);
+  if (!badge) { return; };
+  count = parseInt(count);
+  if (count > 0) {
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.classList.add('show');
+  } else {
+    badge.textContent = '';
+    badge.classList.remove('show');
+  };
+};
+async function load_drawer(drawer, url, allowed, set_badge) {
+  // keep current content, show spinner until the fetch returns, then replace content and badge
+  const fetch_id = (drawer_fetch_ids[drawer] || 0) + 1;
+  drawer_fetch_ids[drawer] = fetch_id;
+  $('.' + drawer + ' .lds-dual-ring').remove();
+  $('.' + drawer + ' .mobileNavigation').prepend('<div class="lds-dual-ring"></div>');
   try {
     const user_id = await myVar('user_id');
-    const html = await connect_to_node('/utils/plays_drawer' + (user_id ? '?user=' + user_id : ''));
-    const $new = $('<div>').html(html).find('.drawer2');
-    if ($new.length) {
-      $('.drawer2').html(sanitizeWithException($new.html(), ['modalPopUp', 'unplay']));
+    const html = await connect_to_node(url + (user_id ? '?user=' + user_id : ''));
+    const $new = $('<div>').html(html).find('.' + drawer);
+    if ($new.length && fetch_id == drawer_fetch_ids[drawer]) {
+      $('.' + drawer).html(sanitizeWithException($new.html(), allowed));
+      set_badge($new.attr('data-count'));
     };
   } catch(err) {
-    console.log('load_plays_drawer err', err);
+    console.log('load_drawer err', drawer, err);
+  } finally {
+    if (fetch_id == drawer_fetch_ids[drawer]) {
+      $('.' + drawer + ' .lds-dual-ring').remove();
+    };
   };
+};
+function load_plays_drawer() {
+  return load_drawer('drawer2', '/utils/plays_drawer', ['modalPopUp', 'unplay'], set_plays_badge);
+};
+function load_alerts_drawer() {
+  return load_drawer('drawer3', '/utils/alerts_drawer', ['modalPopUp', 'removeNotification', 'sidebarSort'], set_alerts_badge);
 };
 async function unplay(postId) {
   const li = document.getElementById('play-' + postId);
@@ -1312,7 +1343,7 @@ function tocNav(item) {
   var hs = document.getElementsByTagName('h2');
   for (i=0; i<hs.length; i++) {
     if (hs[i].outerHTML.includes(item)) {
-      scrollToElement(hs[i], 10, true);
+      scrollToElement(hs[i], true);
       // .scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     };
@@ -1321,7 +1352,7 @@ function tocNav(item) {
   var hs = document.querySelectorAll("[style*='text-align:Center']");
   for (i=0; i<hs.length; i++) {
     if (hs[i].outerHTML.includes(item)) {
-      scrollToElement(hs[i], 10, true);
+      scrollToElement(hs[i], true);
       // hs[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     };
@@ -1330,7 +1361,7 @@ function tocNav(item) {
     try {
       [...document.querySelectorAll("*")].forEach((ele)=>{
         if (ele.outerHTML == elementhtml) {
-          scrollToElement(ele, 10, true);
+          scrollToElement(ele, true);
           // ele.scrollIntoView({ behavior: 'smooth', block: 'start' });
           // break
         };
@@ -1362,7 +1393,7 @@ function continue_reading(iden, direction) {
         var text = card.getElementsByClassName('TextContent')[0];
         fade = "<div class='fadeOut'></div>";
         $(text).append(fade);
-        scrollToElement(card);
+        scrollToElement(card, false);
       } catch (err) {};
     } else {
       $.get('/utils/continue_reading/' + iden + '/?topic=' + direction, function(data) {
@@ -2860,7 +2891,7 @@ function flash_object(element) {
       }, 500);
     }, 500);
 };
-function scrollToElement(element, offsetPercentage=10, flash=false) {
+function scrollToElement(element, flash=false, offsetPercentage=10) {
   // console.log('-scrollto element', flash, element);
   if (typeof element === 'string') {
     var element = document.getElementsByClassName(element)[0];
@@ -3354,7 +3385,7 @@ async function load_queue() {
               };
               try {
                 var rePosition = document.getElementsByClassName('moveToHere')[0];
-                scrollToElement(rePosition, 10, true);
+                scrollToElement(rePosition, true);
               } catch(err) {};
               
               var cards = document.getElementsByClassName('card');
@@ -3393,6 +3424,14 @@ async function load_queue() {
                 const $newSidebarContent = $newSidebar.contents().clone().hide();
                 $currentSidebar.empty().append($newSidebarContent);
                 $newSidebarContent.fadeIn(500);
+              };
+              const $recentPlays = $response.find("#recentPlays");
+              if ($recentPlays.length) {
+                set_plays_badge($recentPlays.attr('data-count'));
+              };
+              const $newAlerts = $response.find("#newAlerts");
+              if ($newAlerts.length) {
+                set_alerts_badge($newAlerts.attr('data-count'));
               };
               const $newMobileSidebar = $response.find(".drawer4");
               if ($newMobileSidebar.length) {
@@ -3580,6 +3619,7 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.addClass('show_window');
         notifications_label.classList.add("show_label");
         showDarkenOverlay();
+        load_alerts_drawer();
         drawer1.removeClass('show_window');
         menu_label.classList.remove("show_label");
         drawer4.removeClass('show_window');

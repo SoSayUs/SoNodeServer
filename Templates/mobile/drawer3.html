@@ -1,6 +1,6 @@
 {% load static %}
 
-<div class='drawer3'>
+<div class='drawer3' data-count='{{ recent_count|default:0 }}'>
 
     <div class='navTop'>   
         <div class='searchTab' id='searchBox'>Alerts</div>
@@ -9,9 +9,13 @@
     <div class='mobileNavigation'>
         <div class='searchTabContent stayShowing block' id='notifications'>
             <ul>
-                {% for n in notifications %}
-                    <li class='notification' id={{ n.id }}><a href={{ n.link }} style='text-decoration:none;'>{{ n.title }}</a><span onclick="removeNotification('{{ n.id }}')">X</span></li>
-                {% endfor %} 
+                {% if user.id %}
+                    {% for n in notifications %}
+                        <li class='notification' id={{ n.id }}><a href={{ n.link }} style='text-decoration:none;'>{{ n.title }}</a><span onclick="removeNotification('{{ n.id }}')">X</span></li>
+                    {% endfor %}
+                {% else %}
+                    <li style="cursor: pointer;" onclick="modalPopUp('Login', '/accounts/login-signup')">Login to see your alerts</li>
+                {% endif %}
             </ul>
         </div>
     

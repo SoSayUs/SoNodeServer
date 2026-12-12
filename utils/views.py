@@ -519,18 +519,30 @@ def modal_picker_view(request, modal_type, iden):
     }
     return render(request, f"modals/{modal_type}.html", context)
 
-def plays_drawer_view(request):
-    from posts.utils import get_user_data, get_user_plays, get_recent_plays_count
+def get_drawer_user(request):
+    from posts.utils import get_user_data
     from utils.utils import is_id
-    prnt('-plays_drawer_view')
     user_data, user = get_user_data(request)
     if not user:
         # fetches send ?user=<id>; needed when logged in on a different node
         user_id = request.GET.get('user', None)
         if user_id and is_id(user_id):
             user = User.objects.filter(id=user_id).first()
+    return user
+
+def plays_drawer_view(request):
+    from posts.utils import get_user_plays, get_recent_plays_count
+    prnt('-plays_drawer_view')
+    user = get_drawer_user(request)
     context = {'user': user, 'plays': get_user_plays(user), 'recent_count': get_recent_plays_count(user)}
     return render(request, "mobile/drawer2.html", context)
+
+def alerts_drawer_view(request):
+    from posts.utils import get_user_alerts, get_new_alerts_count
+    prnt('-alerts_drawer_view')
+    user = get_drawer_user(request)
+    context = {'user': user, 'notifications': get_user_alerts(user), 'recent_count': get_new_alerts_count(user)}
+    return render(request, "mobile/drawer3.html", context)
 
 def default_modal_view(request, iden):
     return render(request, f"modals/{iden}.html")

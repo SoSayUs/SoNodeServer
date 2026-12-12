@@ -870,9 +870,11 @@ async function react(item, iden, code=null, button=null){
   }
 
 }
-var plays_drawer_fetch = 0;
-function set_plays_badge(count) {
-  const badge = document.getElementById('playsBadge');
+var drawer_fetch_ids = {};
+function set_plays_badge(count) { set_nav_badge('playsBadge', count); };
+function set_alerts_badge(count) { set_nav_badge('alertsBadge', count); };
+function set_nav_badge(badge_id, count) {
+  const badge = document.getElementById(badge_id);
   if (!badge) { return; };
   count = parseInt(count);
   if (count > 0) {
@@ -883,26 +885,33 @@ function set_plays_badge(count) {
     badge.classList.remove('show');
   };
 };
-async function load_plays_drawer() {
-  // keep current content, show spinner until the fetch returns, then replace content
-  const fetch_id = ++plays_drawer_fetch;
-  $('.drawer2 .lds-dual-ring').remove();
-  $('.drawer2 .mobileNavigation').prepend('<div class="lds-dual-ring"></div>');
+async function load_drawer(drawer, url, allowed, set_badge) {
+  // keep current content, show spinner until the fetch returns, then replace content and badge
+  const fetch_id = (drawer_fetch_ids[drawer] || 0) + 1;
+  drawer_fetch_ids[drawer] = fetch_id;
+  $('.' + drawer + ' .lds-dual-ring').remove();
+  $('.' + drawer + ' .mobileNavigation').prepend('<div class="lds-dual-ring"></div>');
   try {
     const user_id = await myVar('user_id');
-    const html = await connect_to_node('/utils/plays_drawer' + (user_id ? '?user=' + user_id : ''));
-    const $new = $('<div>').html(html).find('.drawer2');
-    if ($new.length && fetch_id == plays_drawer_fetch) {
-      $('.drawer2').html(sanitizeWithException($new.html(), ['modalPopUp', 'unplay']));
-      set_plays_badge($new.attr('data-recent'));
+    const html = await connect_to_node(url + (user_id ? '?user=' + user_id : ''));
+    const $new = $('<div>').html(html).find('.' + drawer);
+    if ($new.length && fetch_id == drawer_fetch_ids[drawer]) {
+      $('.' + drawer).html(sanitizeWithException($new.html(), allowed));
+      set_badge($new.attr('data-count'));
     };
   } catch(err) {
-    console.log('load_plays_drawer err', err);
+    console.log('load_drawer err', drawer, err);
   } finally {
-    if (fetch_id == plays_drawer_fetch) {
-      $('.drawer2 .lds-dual-ring').remove();
+    if (fetch_id == drawer_fetch_ids[drawer]) {
+      $('.' + drawer + ' .lds-dual-ring').remove();
     };
   };
+};
+function load_plays_drawer() {
+  return load_drawer('drawer2', '/utils/plays_drawer', ['modalPopUp', 'unplay'], set_plays_badge);
+};
+function load_alerts_drawer() {
+  return load_drawer('drawer3', '/utils/alerts_drawer', ['modalPopUp', 'removeNotification', 'sidebarSort'], set_alerts_badge);
 };
 async function unplay(postId) {
   const li = document.getElementById('play-' + postId);
@@ -3420,6 +3429,10 @@ async function load_queue() {
               if ($recentPlays.length) {
                 set_plays_badge($recentPlays.attr('data-count'));
               };
+              const $newAlerts = $response.find("#newAlerts");
+              if ($newAlerts.length) {
+                set_alerts_badge($newAlerts.attr('data-count'));
+              };
               const $newMobileSidebar = $response.find(".drawer4");
               if ($newMobileSidebar.length) {
                 const $currentMobileSidebar = $(".drawer4");
@@ -3606,6 +3619,7 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.addClass('show_window');
         notifications_label.classList.add("show_label");
         showDarkenOverlay();
+        load_alerts_drawer();
         drawer1.removeClass('show_window');
         menu_label.classList.remove("show_label");
         drawer4.removeClass('show_window');

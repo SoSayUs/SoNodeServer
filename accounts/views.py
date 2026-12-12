@@ -824,7 +824,7 @@ def user_settings_view(request):
                             text = 'This will change your security passphrase.\n' \
                             'Your current security passhprase and current login passphrase are required.\n' \
                             '\n**It is very important to only input your passphrase while on trusted domains.**\n' \
-                            '\nThe only officially trusted domain is SoSayUs.com. Not including xxxx.SoSayUs.com.' \
+                            '\nThe only officially trusted domain is SoSayUs.com.' \
                             '\nPassphrases never leave your device and cannot be retrieved or reset if lost.\n' \
                             'Store your passphrases in a secure place.\n'
                         else:
@@ -832,7 +832,7 @@ def user_settings_view(request):
                             'Editing keys would require your login passphrase AND your security passphrase.\n' \
                             'A security passphrase can be anything you wish. Longer is stronger.\n' \
                             '\n**It is very important to only input your passphrase while on trusted domains.**\n' \
-                            '\nThe only officially trusted domain is SoSayUs.com. Not including xxxx.SoSayUs.com.' \
+                            '\nThe only officially trusted domain is SoSayUs.com.' \
                             '\nPassphrases never leave your device and cannot be retrieved or reset if lost.\n' \
                             'Store your passphrases in a secure place.\n'
                         buttons = [
@@ -877,7 +877,7 @@ def user_settings_view(request):
                         'You may change your passphrase to anything you wish.\n' \
                         'It is strongly recommended to use a suggested passphrase. Longer is stronger.\n' \
                         '\n**It is very important to only input your passphrase while on trusted domains.**\n' \
-                        '\nThe only officially trusted domain is SoSayUs.com. Not including xxxx.SoSayUs.com.' \
+                        '\nThe only officially trusted domain is SoSayUs.com.' \
                         '\nPassphrases never leave your device and cannot be retrieved or reset if lost.\n' \
                         'Store your passphrases in a secure place.\n'
                         buttons = [
@@ -928,7 +928,7 @@ def user_settings_view(request):
                         'Signing keys are automatically rotated periodically.\n' \
                         'Only continue if you think your current signing key has been compromised.\n' \
                         '\n**It is very important to only input your passphrase while on trusted domains.**\n' \
-                        '\nThe only officially trusted domain is SoSayUs.com. Not including xxxx.SoSayUs.com.' \
+                        '\nThe only officially trusted domain is SoSayUs.com.' \
                         '\nPassphrases never leave your device and cannot be retrieved or reset if lost.\n' \
                         'Store your passphrases in a secure place.\n'
                         buttons = [

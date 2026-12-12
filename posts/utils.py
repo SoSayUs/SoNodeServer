@@ -80,6 +80,7 @@ def default_setup(request, title=None, region=None, plugin=None):
         context = get_user_sending_data(user_id, context)
         if context.get('is_mobile'):
             context['recent_plays'] = get_recent_plays_count(context.get('user'))
+            context['new_alerts'] = get_new_alerts_count(context.get('user'))
         request = set_session_data(request, country_dict, gov_dict, subRegions, subGovernments, current_chamber_name)
         if plugin:
             context['index_template'] = f"{plugin}/templates/utils/index.html"
@@ -424,13 +425,30 @@ def get_user_plays(user, limit=25):
             })
     return plays
 
-def get_recent_plays_count(user, hours=24):
+def get_recent_plays_count(user, days=7):
     # number of the user's active plays made/updated in the last `hours`
     from datetime import timedelta
+    plays_per_days = 7
     if not user:
         return 0
-    return (Play.objects.filter(User_obj=user, voteValue__isnull=False, lastUpdate__gte=now_utc() - timedelta(hours=hours))
+    return (Play.objects.filter(User_obj=user, voteValue__isnull=False, lastUpdate__gte=now_utc() - timedelta(days=days))
                 .exclude(voteValue__in=['', 'none']).exclude(rmv=True).count())
+
+def get_user_alerts(user, limit=40):
+    # unread notifications for the drawer3 pane
+    alerts = []
+    if user:
+        for un in UserNotification.objects.filter(User_obj=user, new=True).select_related('Notification_obj').order_by('-DateTime', '-created')[:limit]:
+            n = un.Notification_obj
+            if not n:
+                continue
+            alerts.append({'id': un.id, 'title': n.Title, 'link': n.Link})
+    return alerts
+
+def get_new_alerts_count(user):
+    if not user:
+        return 0
+    return UserNotification.objects.filter(User_obj=user, new=True).count()
 
 def get_user_sending_data(user, context):
     prnt('-get_user_sending_data',user)
