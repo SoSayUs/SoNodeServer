@@ -897,7 +897,7 @@ class Play(models.Model):
         if int(version) >= 1:
             return {'objType': 'Play', 'networkChain': None, 'id': None, 'modlVer': 1, 'created': None, 'lastUpdate': None, 'User_obj': None, 'Post_obj': None, 'postId': None, 'pointerId': None, 'pointerHash': '', 'addonId': None, 'addonKey': None, 'addonHash': '', 'updateId': None, 'updateHash': '', 'voteValue': '', 'saved': None, 'follow': None, 'data': {}, 'rmv': None, 'iden_length': 20, 'signed': {}}
             
-    def get_hash_to_id(self):
+    def get_hash_to_id(self, version=None):
         return ['objType','User_obj.id','pointerId','created']
     
     def new_version(self):

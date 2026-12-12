@@ -519,6 +519,18 @@ def modal_picker_view(request, modal_type, iden):
     }
     return render(request, f"modals/{modal_type}.html", context)
 
+def plays_drawer_view(request):
+    from posts.utils import get_user_data, get_user_plays
+    from utils.utils import is_id
+    prnt('-plays_drawer_view')
+    user_data, user = get_user_data(request)
+    if not user:
+        # fetches send ?user=<id>; needed when logged in on a different node
+        user_id = request.GET.get('user', None)
+        if user_id and is_id(user_id):
+            user = User.objects.filter(id=user_id).first()
+    return render(request, "mobile/drawer2.html", {'user': user, 'plays': get_user_plays(user)})
+
 def default_modal_view(request, iden):
     return render(request, f"modals/{iden}.html")
 

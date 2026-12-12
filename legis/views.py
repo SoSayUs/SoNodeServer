@@ -30,7 +30,7 @@ import re
 def plays_view(request, region):
     style = request.GET.get('style', 'preload')
     prnt('-plays_view', style)
-    title = 'Plays'
+    title = 'Your Says'
     r = default_setup(request, title, region, 'legis')
     if r:
         return r

@@ -78,8 +78,6 @@ def default_setup(request, title=None, region=None, plugin=None):
         context = get_index(request, country_dict, gov_dict)
         context['sidebarData'] =  get_trending(request, country_dict, current_chamber=current_chamber_name, all_chambers=all_chambers)
         context = get_user_sending_data(user_id, context)
-        if context.get('is_mobile'):
-            context['plays'] = get_user_plays(context.get('user'))
         request = set_session_data(request, country_dict, gov_dict, subRegions, subGovernments, current_chamber_name)
         if plugin:
             context['index_template'] = f"{plugin}/templates/utils/index.html"

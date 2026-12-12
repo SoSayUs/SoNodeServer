@@ -719,6 +719,7 @@ body a{
     height:49px;
     padding: 20px 30px;
     padding-bottom: 10px;
+    background: linear-gradient(to bottom, #f3f3f3, transparent 55px) !important;
 }  
 .reactionBar ul > li.yea.previouslyActive, .reactionBar ul > li.nay.previouslyActive, .reactionBar ul > li.yea.active, .reactionBar ul > li.nay.active, .reactionBar ul > li.follow.active, .reactionBar ul > li.saveButton.active{
     height:49px;

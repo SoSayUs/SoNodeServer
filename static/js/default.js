@@ -870,6 +870,18 @@ async function react(item, iden, code=null, button=null){
   }
 
 }
+async function load_plays_drawer() {
+  try {
+    const user_id = await myVar('user_id');
+    const html = await connect_to_node('/utils/plays_drawer' + (user_id ? '?user=' + user_id : ''));
+    const $new = $('<div>').html(html).find('.drawer2');
+    if ($new.length) {
+      $('.drawer2').html(sanitizeWithException($new.html(), ['modalPopUp', 'unplay']));
+    };
+  } catch(err) {
+    console.log('load_plays_drawer err', err);
+  };
+};
 async function unplay(postId) {
   const li = document.getElementById('play-' + postId);
   if (!li) { return; };
@@ -3382,10 +3394,6 @@ async function load_queue() {
                 $currentSidebar.empty().append($newSidebarContent);
                 $newSidebarContent.fadeIn(500);
               };
-              const $newDrawer2 = $response.find(".drawer2");
-              if ($newDrawer2.length) {
-                $(".drawer2").html(sanitizeWithException($newDrawer2.html(), ["modalPopUp", "unplay"]));
-              };
               const $newMobileSidebar = $response.find(".drawer4");
               if ($newMobileSidebar.length) {
                 const $currentMobileSidebar = $(".drawer4");
@@ -3508,7 +3516,7 @@ function mobileSwitch(screen, close_modal=true){
       } else if (labels[i].id == 'drawer3') {
         var notifications_label = labels[i];
       } else if (labels[i].id == 'drawer2') {
-        var poupons_label = labels[i];
+        var plays_label = labels[i];
       } else if (labels[i].id == 'drawer4') {
         var search_label = labels[i];
       };
@@ -3531,7 +3539,7 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.removeClass('show_window');
         notifications_label.classList.remove("show_label");
         drawer2.removeClass('show_window');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
       };
     } else if (screen == 'drawer4') {
       if (drawer4.attr('class').includes('show_window')) {
@@ -3547,7 +3555,7 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.removeClass('show_window');
         notifications_label.classList.remove("show_label");
         drawer2.removeClass('show_window');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
       };
     } else if (screen == 'feed') {      
       if (drawer1.attr('class').includes('display') || drawer4.attr('class').includes('display') || drawer3.attr('class').includes('display')) {
@@ -3558,7 +3566,7 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.removeClass('display');
         notifications_label.classList.remove("show_label");
         drawer2.removeClass('display');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
         hideDarkenOverlay();
       } else {
         window.location.href = '/';
@@ -3577,17 +3585,18 @@ function mobileSwitch(screen, close_modal=true){
         drawer4.removeClass('show_window');
         search_label.classList.remove("show_label");
         drawer2.removeClass('show_window');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
       };
     } else if (screen == 'drawer2') {
       if (drawer2.attr('class').includes('show_window')) {
         drawer2.removeClass('show_window');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
         hideDarkenOverlay();
       } else {
         drawer2.addClass('show_window');
-        poupons_label.classList.add("show_label");
+        plays_label.classList.add("show_label");
         showDarkenOverlay();
+        load_plays_drawer();
         drawer1.removeClass('show_window');
         menu_label.classList.remove("show_label");
         drawer4.removeClass('show_window');
@@ -3595,12 +3604,12 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.removeClass('show_window');
         notifications_label.classList.remove("show_label");
       };
-    }else if (screen == 'so') {  
+    } else if (screen == 'so') {  
       modal = $('.modalWidget');
       if (modal.hasClass('show')) {
         closeModal();
         try {
-          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window')) {
+          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window') || drawer2.attr('class').includes('show_window')) {
             hideDarkenOverlay();
             drawer1.removeClass('show_window');
             menu_label.classList.remove("show_label");
@@ -3609,13 +3618,13 @@ function mobileSwitch(screen, close_modal=true){
             drawer3.removeClass('show_window');
             notifications_label.classList.remove("show_label");
             drawer2.removeClass('show_window');
-            poupons_label.classList.remove("show_label");
+            plays_label.classList.remove("show_label");
           };
         } catch {
         };
       } else {
         try {
-          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window')) {
+          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window') || drawer2.attr('class').includes('show_window')) {
             hideDarkenOverlay();
             drawer1.removeClass('show_window');
             menu_label.classList.remove("show_label");
@@ -3624,7 +3633,7 @@ function mobileSwitch(screen, close_modal=true){
             drawer3.removeClass('show_window');
             notifications_label.classList.remove("show_label");
             drawer2.removeClass('show_window');
-            poupons_label.classList.remove("show_label");
+            plays_label.classList.remove("show_label");
           } else {
             modalPopUp('So...', 'so_modal');
           };
@@ -3633,19 +3642,23 @@ function mobileSwitch(screen, close_modal=true){
         };
       };
     } else {
+        console.log('else')
+        console.log(drawer2.attr('class'))
         try {
-          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window')) {
+          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window') || drawer2.attr('class').includes('show_window')) {
+            console.log('go')
             hideDarkenOverlay();
             drawer1.removeClass('show_window');
             menu_label.classList.remove("show_label");
-            search.removeClass('show_window');
+            drawer4.removeClass('show_window');
             search_label.classList.remove("show_label");
             drawer3.removeClass('show_window');
             notifications_label.classList.remove("show_label");
             drawer2.removeClass('show_window');
-            poupons_label.classList.remove("show_label");
+            plays_label.classList.remove("show_label");
           };
-        } catch {
+        } catch (err) {
+          console.log('mobleswitch err', err)
       };
     };
 };

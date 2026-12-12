@@ -870,6 +870,42 @@ async function react(item, iden, code=null, button=null){
   }
 
 }
+async function load_plays_drawer() {
+  try {
+    const user_id = await myVar('user_id');
+    const html = await connect_to_node('/utils/plays_drawer' + (user_id ? '?user=' + user_id : ''));
+    const $new = $('<div>').html(html).find('.drawer2');
+    if ($new.length) {
+      $('.drawer2').html(sanitizeWithException($new.html(), ['modalPopUp', 'unplay']));
+    };
+  } catch(err) {
+    console.log('load_plays_drawer err', err);
+  };
+};
+async function unplay(postId) {
+  const li = document.getElementById('play-' + postId);
+  if (!li) { return; };
+  userData = get_stored_userData();
+  if (userData == null || userData == 'null') {
+    modalPopUp('Login / Signup', '/accounts/login-signup');
+    return;
+  };
+  var addr = await myVar('last_accessed_url');
+  if (!addr) { addr = ''; };
+  const user_id = await myVar('user_id');
+  const item = {
+    'item': 'none',
+    'post_id': postId,
+    'element': li,
+    'ids': {'pointerId': li.dataset.pointer, 'updateId': li.dataset.update, 'networkChain': li.dataset.network},
+    'onDone': function() { li.remove(); },
+  };
+  makeAjaxRequest({}, addr + '/accounts/reaction/' + postId + '/none?user=' + user_id, item)
+    .then(signReturnInteraction)
+    .catch(error => {
+      console.error('There was a problem with the AJAX request:', error);
+  });
+};
 async function signReturnInteraction({ response, item }) {
   console.log('-signReturnInteraction',response)
   message = response['message'];
@@ -879,6 +915,7 @@ async function signReturnInteraction({ response, item }) {
   } else if (message == 'sign-return') {
     
     data = JSON.parse(response['data']);
+    console.log('data1',data);
     li = item['element']
     var sendBack = false;
     const postData = {};
@@ -890,7 +927,9 @@ async function signReturnInteraction({ response, item }) {
     }
     user_id = await myVar('user_id');
     data.User_obj = user_id
-    if (data['objType'] == 'UserAction') {
+    console.log('0');
+    if (data['objType'] == 'Play') {
+      console.log('1');
       sendBack = true;
       pubKey = await myVar('Sign_PubKey');
       privKey = await myVar('Sign_PrivKey');
@@ -902,21 +941,29 @@ async function signReturnInteraction({ response, item }) {
       }
       data.postId = item.post_id
 
-      const reactionBar = document.getElementById(item.post_id);
-      const pointerId = reactionBar.querySelector('.pointer_id').dataset.id;
-      data.pointerId = pointerId;
-      const updateId = reactionBar.querySelector('.update_id').dataset.id;
-      data.updateId = updateId;
-      console.log(pointerId, updateId);
-      const network_id = reactionBar.querySelector('.network_id').dataset.id;
-      data.networkChain = network_id;
+      if (item.ids) {
+        // no reactionBar on page (e.g. unplay from drawer2)
+        var pointerId = item.ids.pointerId;
+        data.pointerId = pointerId;
+        data.updateId = item.ids.updateId;
+        data.networkChain = item.ids.networkChain;
+      } else {
+        const reactionBar = document.getElementById(item.post_id);
+        var pointerId = reactionBar.querySelector('.pointer_id').dataset.id;
+        data.pointerId = pointerId;
+        const updateId = reactionBar.querySelector('.update_id').dataset.id;
+        data.updateId = updateId;
+        console.log(pointerId, updateId);
+        const network_id = reactionBar.querySelector('.network_id').dataset.id;
+        data.networkChain = network_id;
+      };
 
       const card = document.getElementById(pointerId);
       if (card) {
         data.pointerHash = fetchHashable('hashable');
         data.updateHash = fetchHashable('hashableUpdate');
       };
-
+      console.log('2');
       function fetchHashable(selector) {
         const hashableElements = card.querySelectorAll('.'+selector);
         if (hashableElements.length > 0) {
@@ -956,7 +1003,7 @@ async function signReturnInteraction({ response, item }) {
         };
       };
 
-      
+      console.log('3');
     } else if (data['objType'] == 'SavePost') {
       if (data.saved == false) {
         data.saved = true
@@ -966,7 +1013,7 @@ async function signReturnInteraction({ response, item }) {
         post_save_state = false
       }
     }
-
+    console.log('sendBack',sendBack);
     if (sendBack) {
       console.log('data',data)
       data = await sign_data(data, privKey=privKey, pubKey=pubKey, key_type='secp256k1')
@@ -989,19 +1036,20 @@ async function signReturnInteraction({ response, item }) {
                 } else {
                   li.innerHTML = 'Save'
                 }
-              } else if (data['objType'] == 'UserAction') {
+              } else if (data['objType'] == 'Play') {
                   li.classList.remove('depress');
                   li.classList.remove('glow-active'); 
                 console.log("data['voteValue']",data['voteValue'])
                   if (data['voteValue'] == 'none'){
                     li.classList.remove('active');
+                    if (item.onDone) { item.onDone(); };
                   } else {
                     li.classList.add('active');
                   }
               }
             } else {
               console.log('else, post-interaction', data['objType'], item)
-              if (data['objType'] == 'UserAction') {
+              if (data['objType'] == 'Play') {
                 if (item.item == 'yea'){
                   li.classList.remove('active');
                   li.classList.remove('depress');
@@ -1027,7 +1075,7 @@ async function signReturnInteraction({ response, item }) {
             var li = none;
               if (item.item == 'saveButton') {
                 li = document.getElementsByClassName('saveButton, clickable')[0];
-              } else if (data['objType'] == 'UserAction') {
+              } else if (data['objType'] == 'Play') {
                 if (item == 'yea'){
                   li = rs[i].getElementsByClassName('yea')[0];
                 }else if (item == 'nay'){
@@ -1042,6 +1090,7 @@ async function signReturnInteraction({ response, item }) {
         });
       };
     };
+  
   };
 };
 
@@ -2979,13 +3028,13 @@ function cross_language_shuffle(arr, seed) {
   return result;
 }
 
-function gcd(a, b) {
+function gcd_old(a, b) {
     while (b !== 0) {
         [a, b] = [b, a % b];
     };
     return a;
 };
-function position_sort(active_set, starting_position, pattern, max_number, number_of_matches) {
+function position_sort_old(active_set, starting_position, pattern, max_number, number_of_matches) {
     console.log('-position_sort',starting_position,pattern,max_number,number_of_matches);
     console.log('active_set',active_set);
 
@@ -3021,6 +3070,41 @@ function position_sort(active_set, starting_position, pattern, max_number, numbe
     };
     return matches;
 };
+function gcd(a, b) {
+  while (b !== 0) {
+      [a, b] = [b, a % b];
+  }
+  return a;
+}
+
+function position_sort(starting_position, pattern, active_set, number_of_matches, max_number) {
+  console.log('-position_sort', starting_position, pattern, number_of_matches);
+  console.log('active_set', active_set);
+
+  if (max_number <= 0) return [];
+
+  let start = ((starting_position + pattern - 1) % max_number + max_number) % max_number + 1;
+
+  let step = Math.abs(pattern) % max_number;
+  if (step === 0) step = 1;
+
+  while (gcd(step, max_number) !== 1) {
+      step = (step + 1) % max_number;
+      if (step === 0) step = 1;
+  }
+
+  let matches = [];
+  let current_pos = start;
+  for (let i = 0; i < max_number && matches.length < number_of_matches; i++) {
+      if (active_set.hasOwnProperty(current_pos)) {
+          matches.push(active_set[current_pos]);
+      }
+      current_pos = ((current_pos + step - 1) % max_number) + 1;
+  }
+
+  console.log('matches', matches);
+  return matches;
+}
 async function get_assignment(obj=null, iden=null, DateTime=null, nodeIds=[], relevantNodes={}, region='All') {
   console.log('-get_assignment','obj',obj,'iden',iden,'DateTime',DateTime,'nodeIds',nodeIds);
   if (obj != null) {
@@ -3054,18 +3138,20 @@ async function get_assignment(obj=null, iden=null, DateTime=null, nodeIds=[], re
     console.log('saved_nodeData22',saved_nodeData)
     var parsed_nodeData = JSON.parse(saved_nodeData);
     // console.log('parsed_nodeData',parsed_nodeData);
-    var relevantNodes = parsed_nodeData.id_data.active;
+    var relevantNodes = parsed_nodeData.id_data.server;
     // console.log('relevantNodes1',relevantNodes);
     if (region !== 'All' && region in parsed_nodeData.id_data) {
       var nodeIds = parsed_nodeData.id_data.region;
     } else {
-      var nodeIds = parsed_nodeData.id_data.active;
+      var nodeIds = parsed_nodeData.id_data.server;
     };
   };
   userData = await get_stored_userData();
   const position_dict = {};
-  for (const [id, data] of Object.entries(relevantNodes)) {
-    console.log('id',id,'data',data)
+  // for (const [id, data] of Object.entries(relevantNodes)) {
+  for (i = 0; i < relevantNodes.length; i++) {
+    var id = relevantNodes[i];
+    console.log('id',id)
     if (parsed_nodeData.id_data.active[id]) {
       console.log('1a')
       position_dict[parsed_nodeData.id_data.active[id]['pos']] = id;
@@ -3082,7 +3168,7 @@ async function get_assignment(obj=null, iden=null, DateTime=null, nodeIds=[], re
     const keys = Object.keys(parsed_nodeData.id_data.active);
     var nodeId = keys[Math.floor(Math.random() * keys.length)];
   };
-  const startPos = parsed_nodeData.id_data.active[nodeId] || null;
+  const startPos = parsed_nodeData.id_data.active[nodeId]['pos'] || null;
   if (!startPos) {
     const data = await connect_to_node('/utils/get_object_id/'+nodeId);
     if (data) {
@@ -3096,9 +3182,9 @@ async function get_assignment(obj=null, iden=null, DateTime=null, nodeIds=[], re
   } else {
     var pattern = 6;
   };
-  matches = position_sort(position_dict, startPos, pattern, max_number, 50);
+  matches = position_sort(startPos, pattern, position_dict, 50,  max_number);
   // const sorted = await browser_shuffle(iden, DateTime, nodeIds);
-  console.log('matches',matches);
+  // console.log('matches',matches);
   return {'orderOfNodes':matches, 'addresses':relevantNodes} ;
 };
 
@@ -3430,7 +3516,7 @@ function mobileSwitch(screen, close_modal=true){
       } else if (labels[i].id == 'drawer3') {
         var notifications_label = labels[i];
       } else if (labels[i].id == 'drawer2') {
-        var poupons_label = labels[i];
+        var plays_label = labels[i];
       } else if (labels[i].id == 'drawer4') {
         var search_label = labels[i];
       };
@@ -3453,7 +3539,7 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.removeClass('show_window');
         notifications_label.classList.remove("show_label");
         drawer2.removeClass('show_window');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
       };
     } else if (screen == 'drawer4') {
       if (drawer4.attr('class').includes('show_window')) {
@@ -3469,7 +3555,7 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.removeClass('show_window');
         notifications_label.classList.remove("show_label");
         drawer2.removeClass('show_window');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
       };
     } else if (screen == 'feed') {      
       if (drawer1.attr('class').includes('display') || drawer4.attr('class').includes('display') || drawer3.attr('class').includes('display')) {
@@ -3480,7 +3566,7 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.removeClass('display');
         notifications_label.classList.remove("show_label");
         drawer2.removeClass('display');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
         hideDarkenOverlay();
       } else {
         window.location.href = '/';
@@ -3499,17 +3585,18 @@ function mobileSwitch(screen, close_modal=true){
         drawer4.removeClass('show_window');
         search_label.classList.remove("show_label");
         drawer2.removeClass('show_window');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
       };
     } else if (screen == 'drawer2') {
       if (drawer2.attr('class').includes('show_window')) {
         drawer2.removeClass('show_window');
-        poupons_label.classList.remove("show_label");
+        plays_label.classList.remove("show_label");
         hideDarkenOverlay();
       } else {
         drawer2.addClass('show_window');
-        poupons_label.classList.add("show_label");
+        plays_label.classList.add("show_label");
         showDarkenOverlay();
+        load_plays_drawer();
         drawer1.removeClass('show_window');
         menu_label.classList.remove("show_label");
         drawer4.removeClass('show_window');
@@ -3517,12 +3604,12 @@ function mobileSwitch(screen, close_modal=true){
         drawer3.removeClass('show_window');
         notifications_label.classList.remove("show_label");
       };
-    }else if (screen == 'so') {  
+    } else if (screen == 'so') {  
       modal = $('.modalWidget');
       if (modal.hasClass('show')) {
         closeModal();
         try {
-          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window')) {
+          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window') || drawer2.attr('class').includes('show_window')) {
             hideDarkenOverlay();
             drawer1.removeClass('show_window');
             menu_label.classList.remove("show_label");
@@ -3531,13 +3618,13 @@ function mobileSwitch(screen, close_modal=true){
             drawer3.removeClass('show_window');
             notifications_label.classList.remove("show_label");
             drawer2.removeClass('show_window');
-            poupons_label.classList.remove("show_label");
+            plays_label.classList.remove("show_label");
           };
         } catch {
         };
       } else {
         try {
-          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window')) {
+          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window') || drawer2.attr('class').includes('show_window')) {
             hideDarkenOverlay();
             drawer1.removeClass('show_window');
             menu_label.classList.remove("show_label");
@@ -3546,7 +3633,7 @@ function mobileSwitch(screen, close_modal=true){
             drawer3.removeClass('show_window');
             notifications_label.classList.remove("show_label");
             drawer2.removeClass('show_window');
-            poupons_label.classList.remove("show_label");
+            plays_label.classList.remove("show_label");
           } else {
             modalPopUp('So...', 'so_modal');
           };
@@ -3555,19 +3642,23 @@ function mobileSwitch(screen, close_modal=true){
         };
       };
     } else {
+        console.log('else')
+        console.log(drawer2.attr('class'))
         try {
-          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window')) {
+          if (drawer1.attr('class').includes('show_window') || drawer4.attr('class').includes('show_window') || drawer3.attr('class').includes('show_window') || drawer2.attr('class').includes('show_window')) {
+            console.log('go')
             hideDarkenOverlay();
             drawer1.removeClass('show_window');
             menu_label.classList.remove("show_label");
-            search.removeClass('show_window');
+            drawer4.removeClass('show_window');
             search_label.classList.remove("show_label");
             drawer3.removeClass('show_window');
             notifications_label.classList.remove("show_label");
             drawer2.removeClass('show_window');
-            poupons_label.classList.remove("show_label");
+            plays_label.classList.remove("show_label");
           };
-        } catch {
+        } catch (err) {
+          console.log('mobleswitch err', err)
       };
     };
 };
@@ -3746,3 +3837,32 @@ async function retrieveAndDecrypt(key) {
   return null;
 }
 
+
+// search box autocomplete. Delegated because the form arrives via the sanitized feed (no inline scripts).
+(function() {
+  let timer = null;
+  let controller = null;
+  document.addEventListener('input', function(e) {
+    const input = e.target;
+    if (!input || input.id !== 'soSearchInput' || !input.form) return;
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) return;
+    timer = setTimeout(async function() {
+      if (controller) controller.abort();
+      controller = new AbortController();
+      try {
+        const r = await fetch(input.form.getAttribute('action') + '?style=feed&search=' + encodeURIComponent(q), {signal: controller.signal});
+        if (!r.ok) return;
+        const d = await r.json();
+        const list = document.getElementById('soSearchList');
+        if (!list) return;
+        list.replaceChildren(...(d.data || []).map(function(k) {
+          const o = document.createElement('option');
+          o.value = k;
+          return o;
+        }));
+      } catch (err) {};
+    }, 200);
+  });
+})();

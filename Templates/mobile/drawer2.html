@@ -11,7 +11,7 @@
             <ul>
                 {% if user.id %}
                     {% for p in plays %}
-                        <li class='notification' id='play-{{ p.id }}' data-pointer='{{ p.pointerId }}' data-update='{{ p.updateId }}' data-network='{{ p.networkChain }}'><a href='{{ p.link }}' style='text-decoration:none;'>{{ p.title }}</a><span onclick="unplay('{{ p.id }}')">X</span></li>
+                        <li class='notification' id='play-{{ p.id }}' data-pointer='{{ p.pointerId }}' data-update='{{ p.updateId }}' data-network='{{ p.networkChain }}'><a href='{{ p.id }}' style='text-decoration:none;'>{{ p.title }}</a><span onclick="unplay('{{ p.id }}')">X</span></li>
                     {% endfor %}
                 {% else %}
                     <li style="cursor: pointer;" onclick="modalPopUp('Login', '/accounts/login-signup')">Login to see your plays</li>

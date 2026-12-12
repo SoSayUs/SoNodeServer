@@ -3,6 +3,7 @@ from . import views as util_views
 
 urlpatterns = [
     path('calendar_widget', util_views.calendar_widget_view),
+    path('plays_drawer', util_views.plays_drawer_view),
     re_path('remove_notification/(?P<iden>[\w-]+)', util_views.remove_notification_view),
     re_path('continue_reading/(?P<iden>[\w-]+)', util_views.continue_reading_view),
     re_path('show_all/(?P<iden>[\w-]+)/(?P<item>[\w-]+)', util_views.show_all_view),
