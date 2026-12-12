@@ -870,16 +870,38 @@ async function react(item, iden, code=null, button=null){
   }
 
 }
+var plays_drawer_fetch = 0;
+function set_plays_badge(count) {
+  const badge = document.getElementById('playsBadge');
+  if (!badge) { return; };
+  count = parseInt(count);
+  if (count > 0) {
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.classList.add('show');
+  } else {
+    badge.textContent = '';
+    badge.classList.remove('show');
+  };
+};
 async function load_plays_drawer() {
+  // keep current content, show spinner until the fetch returns, then replace content
+  const fetch_id = ++plays_drawer_fetch;
+  $('.drawer2 .lds-dual-ring').remove();
+  $('.drawer2 .mobileNavigation').prepend('<div class="lds-dual-ring"></div>');
   try {
     const user_id = await myVar('user_id');
     const html = await connect_to_node('/utils/plays_drawer' + (user_id ? '?user=' + user_id : ''));
     const $new = $('<div>').html(html).find('.drawer2');
-    if ($new.length) {
+    if ($new.length && fetch_id == plays_drawer_fetch) {
       $('.drawer2').html(sanitizeWithException($new.html(), ['modalPopUp', 'unplay']));
+      set_plays_badge($new.attr('data-recent'));
     };
   } catch(err) {
     console.log('load_plays_drawer err', err);
+  } finally {
+    if (fetch_id == plays_drawer_fetch) {
+      $('.drawer2 .lds-dual-ring').remove();
+    };
   };
 };
 async function unplay(postId) {

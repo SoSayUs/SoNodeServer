@@ -1,6 +1,6 @@
 {% load static %}
 
-<div class='drawer2'>
+<div class='drawer2' data-recent='{{ recent_count|default:0 }}'>
 
     <div class='navTop'>   
         <div class='searchTab' id='searchBox'>Says</div>
@@ -11,7 +11,7 @@
             <ul>
                 {% if user.id %}
                     {% for p in plays %}
-                        <li class='notification' id='play-{{ p.id }}' data-pointer='{{ p.pointerId }}' data-update='{{ p.updateId }}' data-network='{{ p.networkChain }}'><a href='says?id={{ p.pointerId }}' style='text-decoration:none;'>{{ p.title }}</a><span onclick="unplay('{{ p.id }}')">X</span></li>
+                        <li class='notification' id='play-{{ p.id }}' data-pointer='{{ p.pointerId }}' data-update='{{ p.updateId }}' data-network='{{ p.networkChain }}'><a href='/says?id={{ p.pointerId }}' style='text-decoration:none;'>{{ p.title }}</a><span onclick="unplay('{{ p.id }}')">X</span></li>
                     {% endfor %}
                 {% else %}
                     <li style="cursor: pointer;" onclick="modalPopUp('Login', '/accounts/login-signup')">Login to see your plays</li>

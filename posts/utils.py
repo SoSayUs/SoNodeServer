@@ -422,6 +422,14 @@ def get_user_plays(user, limit=25):
             })
     return plays
 
+def get_recent_plays_count(user, hours=24):
+    # number of the user's active plays made/updated in the last `hours`
+    from datetime import timedelta
+    if not user:
+        return 0
+    return (Play.objects.filter(User_obj=user, voteValue__isnull=False, lastUpdate__gte=now_utc() - timedelta(hours=hours))
+                .exclude(voteValue__in=['', 'none']).exclude(rmv=True).count())
+
 def get_user_sending_data(user, context):
     prnt('-get_user_sending_data',user)
     if isinstance(user, str):

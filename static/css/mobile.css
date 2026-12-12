@@ -24,6 +24,10 @@ body a{
     margin-left: auto;
     margin-right: auto;
 }
+.drawer2 .lds-dual-ring {
+    display: block;
+    margin: 10px auto;
+}
 .lds-dual-ring:after {
     content: " ";
     display: block;
@@ -820,6 +824,30 @@ body a{
 }
 #bottomNavBar li{
     width: calc(100%/5);
+}
+#bottomNavBar .hasBadge{
+    position: relative;
+}
+#bottomNavBar .navBadge{
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    margin-left: 14px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: #d93025;
+    color: #fff;
+    font-size: 18px;
+    line-height: 28px;
+    text-align: center;
+    pointer-events: none;
+}
+#bottomNavBar .navBadge.show{
+    display: block;
 }
 #bottomNavBar li:has(.show_label){
     margin-top: -10px;

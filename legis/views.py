@@ -46,6 +46,7 @@ def plays_view(request, region):
     login_required = not user
     if user:
         posts = get_played_posts(user)
+        title = f'{user.username} Says'
     else:
         posts = Post.objects.none()
 
