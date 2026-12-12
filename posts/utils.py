@@ -94,9 +94,9 @@ def default_context(request, setlist, cards='', nav_options=None, sort='Latest',
         setlist = paginater(setlist, request.GET.get('page', 1), pointers=pointers)
     elif pointers:
         objs = {obj.id:obj for obj in pointers}
-        prnt('zzz',objs)
+        # prnt('zzz',objs)
         for p in setlist:
-            prnt('p.pointerId',p.pointerId)
+            # prnt('p.pointerId',p.pointerId)
             if p._meta.object_name == 'Post' and p.pointerId in objs:
                 p.Pointer_obj = objs[p.pointerId]
     context = {

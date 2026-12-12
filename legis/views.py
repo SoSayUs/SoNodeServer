@@ -29,6 +29,7 @@ import re
 
 def plays_view(request, region):
     style = request.GET.get('style', 'preload')
+    id = request.GET.get('id', '')
     prnt('-plays_view', style)
     title = 'Your Says'
     r = default_setup(request, title, region, 'legis')
@@ -51,6 +52,7 @@ def plays_view(request, region):
     context = default_context(request, posts, 'home_list', [])
     context['feed_title'] = title
     context['loginRequired'] = login_required
+    context['id'] = id
     return render_view(request, context, country_dict, 'legis')
 
 def house_or_senate_hansards_view(request, region):

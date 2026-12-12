@@ -1,6 +1,6 @@
 {% load static %}
 
-<div class='card debate' id='{{ meeting.id }}'>
+<div class='card debate {% if id and id == meeting.id %}moveToHere{% endif %}' id='{{ meeting.id }}'>
     
     <div class='sponsor'>
         <div>

@@ -1,7 +1,7 @@
 {% load static %}
 
 
-<div class='card senator'>
+<div class='card senator {% if id and id == person.id %}moveToHere{% endif %}'>
     {% if r.person.logo %}
     <a href={{ r.person.get_absolute_url }}><img class='profilePic' src={{ r.person.logo }}></a>
 

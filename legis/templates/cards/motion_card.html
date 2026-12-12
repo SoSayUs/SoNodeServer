@@ -1,6 +1,6 @@
 {% load static %}
 
-<div class='card motion' id='{{ m.id }}'>
+<div class='card motion {% if id and id == motion.id %}moveToHere{% endif %}' id='{{ m.id }}'>
         
     <div class='sponsor'>
     {% if motion.Sponsor_obj %}

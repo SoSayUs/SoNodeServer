@@ -1,5 +1,5 @@
 {% load static %}
-<div class='card bill' id='{{ bill.id }}'>
+<div class='card bill {% if id and id == bill.id %}moveToHere{% endif %}' id='{{ bill.id }}'>
     {% include 'utils/person.html' %}
     
     <div class='cardContent'>

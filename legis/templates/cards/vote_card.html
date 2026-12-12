@@ -1,7 +1,7 @@
 {% load static %}
 
 <div class="cardContainer">
-    <div class='card vote' id='{{ vote.id }}'>
+    <div class='card vote {% if id and id == vote.id %}moveToHere{% endif %}' id='{{ vote.id }}'>
         {% if mp %}
             <div class='vote-motion' style='margin:0px;'>
             {% with motion=vote.Motion_obj %}

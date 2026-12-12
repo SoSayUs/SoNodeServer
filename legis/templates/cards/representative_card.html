@@ -1,7 +1,7 @@
 {% load static %}
 {% load humanize %} 
 
-<div class='card person'>
+<div class='card person {% if id and id == person.id %}moveToHere{% endif %}'>
     <a href={{ person.get_absolute_url }}><img class='profilePic' src="{{ person.get_image|default:'/static/img/user-colored.png' }}"></a>
     {% comment %}
         {% if personUpdate|get_updated_field:'PhotoLink' %}

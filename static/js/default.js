@@ -1312,7 +1312,7 @@ function tocNav(item) {
   var hs = document.getElementsByTagName('h2');
   for (i=0; i<hs.length; i++) {
     if (hs[i].outerHTML.includes(item)) {
-      scrollToElement(hs[i], 10, true);
+      scrollToElement(hs[i], true);
       // .scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     };
@@ -1321,7 +1321,7 @@ function tocNav(item) {
   var hs = document.querySelectorAll("[style*='text-align:Center']");
   for (i=0; i<hs.length; i++) {
     if (hs[i].outerHTML.includes(item)) {
-      scrollToElement(hs[i], 10, true);
+      scrollToElement(hs[i], true);
       // hs[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     };
@@ -1330,7 +1330,7 @@ function tocNav(item) {
     try {
       [...document.querySelectorAll("*")].forEach((ele)=>{
         if (ele.outerHTML == elementhtml) {
-          scrollToElement(ele, 10, true);
+          scrollToElement(ele, true);
           // ele.scrollIntoView({ behavior: 'smooth', block: 'start' });
           // break
         };
@@ -1362,7 +1362,7 @@ function continue_reading(iden, direction) {
         var text = card.getElementsByClassName('TextContent')[0];
         fade = "<div class='fadeOut'></div>";
         $(text).append(fade);
-        scrollToElement(card);
+        scrollToElement(card, false);
       } catch (err) {};
     } else {
       $.get('/utils/continue_reading/' + iden + '/?topic=' + direction, function(data) {
@@ -2860,7 +2860,7 @@ function flash_object(element) {
       }, 500);
     }, 500);
 };
-function scrollToElement(element, offsetPercentage=10, flash=false) {
+function scrollToElement(element, flash=false, offsetPercentage=10) {
   // console.log('-scrollto element', flash, element);
   if (typeof element === 'string') {
     var element = document.getElementsByClassName(element)[0];
@@ -3354,7 +3354,7 @@ async function load_queue() {
               };
               try {
                 var rePosition = document.getElementsByClassName('moveToHere')[0];
-                scrollToElement(rePosition, 10, true);
+                scrollToElement(rePosition, true);
               } catch(err) {};
               
               var cards = document.getElementsByClassName('card');

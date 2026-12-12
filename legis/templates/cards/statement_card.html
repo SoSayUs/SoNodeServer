@@ -4,7 +4,7 @@
 {% if not hasContext or hasContext|is_int and hasContext == statement.order or hasContext and hasContext == statement.id %}
 <div class='postContext' style="text-align: center;"><a href='{{ statement.get_absolute_url }}'><span>Context: </span>{{ statement.Meeting_obj.Chamber }} {{ statement.Meeting_obj.meeting_type }}{% if statement.Meeting_obj.Title %} - {{ statement.Meeting_obj.Title }}{% endif %}{% if debateUpdate|get_updated_field:'statement_count' and statement.order %} - {{ statement.order }} of {{ debateUpdate|get_updated_field:'statement_count' }}{% endif %} - ({{ statement.DateTime|date:"M/j/y" }})</a></div>
 {% endif %}
-<div class='card debate {% if id|to_int == statement.order or id == statement.id %}moveToHere{% endif %}' id='{{ statement.id }}'>
+<div class='card debate {% if id and id|to_int == statement.order or id == statement.id %}moveToHere{% endif %}' id='{{ statement.id }}'>
 
     <div class='sponsor'>
         <div>
