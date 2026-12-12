@@ -3416,6 +3416,10 @@ async function load_queue() {
                 $currentSidebar.empty().append($newSidebarContent);
                 $newSidebarContent.fadeIn(500);
               };
+              const $recentPlays = $response.find("#recentPlays");
+              if ($recentPlays.length) {
+                set_plays_badge($recentPlays.attr('data-count'));
+              };
               const $newMobileSidebar = $response.find(".drawer4");
               if ($newMobileSidebar.length) {
                 const $currentMobileSidebar = $(".drawer4");
