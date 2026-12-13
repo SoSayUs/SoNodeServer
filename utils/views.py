@@ -794,7 +794,7 @@ def scrapers_view(request, region, test):
         return render(request, "utils/run_scrapers.html", {'scripts':scripts, 'region':region, 'test':test, 'models':get_models()})
 
 def super_view(request):
-    if request.user and request.user.assess_super_status(): # should have reduced options if superuser is not node operator
+    if request.user.is_authenticated and request.user.assess_super_status(): # should have reduced options if superuser is not node operator
         from network.models import get_self_node
         self_node = get_self_node()
         if self_node:
