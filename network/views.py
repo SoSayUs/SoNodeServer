@@ -253,9 +253,10 @@ def check_if_exists_view(request):
                 blockchainId = received_data.get('blockchainId')
                 index = received_data.get('index')
                 prnt('blockchainId',blockchainId,'index',index)
-                obj = get_dynamic_model(obj_type, networkChain=blockchainId, index=index)
+                # obj = get_dynamic_model(obj_type, networkChain=blockchainId, index=index)
+                obj = Block.objects.filter(Blockchain_obj__id=blockchainId, index=index).first()
                 prnt('obj',obj)
-                latest_block = Block.objects.filter(networkChain=blockchainId, validated=True).order_by('-index').first()
+                latest_block = Block.objects.filter(Blockchain_obj__id=blockchainId, validated=True).order_by('-index').first()
                 prnt('latest_block1',latest_block)
                 if latest_block:
                     prnt(latest_block.notes)
