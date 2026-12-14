@@ -1088,11 +1088,13 @@ def request_data_view(request):
                                 for obj in models:
                                     if obj.id not in exclude and verify_obj_to_data(obj, obj):
                                         data_to_send.append(obj)
-                                    if has_field(obj, 'Validator_obj') and obj.Validator_obj not in data_to_send and obj.Validator_obj.id not in exclude:
+                                    if has_field(obj, 'Validator_obj') and obj.Validator_obj and obj.Validator_obj not in data_to_send and obj.Validator_obj.id not in exclude:
                                         data_to_send.append(obj.Validator_obj)
-                                        validators = Validator.objects.filter(id__in=obj.Validator_obj.Validator_array)
-                                        for v in validators:
-                                            data_to_send.append(v)
+                                        if obj.Validator_obj.Validator_array:
+                                            for v in Validator.objects.filter(id__in=obj.Validator_obj.Validator_array).exclude(id__in=exclude):
+                                                if v not in data_to_send and v.id not in exclude:
+                                                    data_to_send.append(v)
+                                                data_to_send.append(v)
                         elif obj_type == 'Region' and items == 'networkSupported':
                             index = requested_data['index']
                             if requested_update_dt:
@@ -1105,11 +1107,12 @@ def request_data_view(request):
                                 for obj in models:
                                     if obj.id not in exclude and verify_obj_to_data(obj, obj):
                                         data_to_send.append(obj)
-                                    if has_field(obj, 'Validator_obj') and obj.Validator_obj not in data_to_send and obj.Validator_obj.id not in exclude:
+                                    if has_field(obj, 'Validator_obj') and obj.Validator_obj and obj.Validator_obj not in data_to_send and obj.Validator_obj.id not in exclude:
                                         data_to_send.append(obj.Validator_obj)
-                                        validators = Validator.objects.filter(id__in=obj.Validator_obj.Validator_array)
-                                        for v in validators:
-                                            data_to_send.append(v)
+                                        if obj.Validator_obj.Validator_array:
+                                            for v in Validator.objects.filter(id__in=obj.Validator_obj.Validator_array).exclude(id__in=exclude):
+                                                if v not in data_to_send and v.id not in exclude:
+                                                    data_to_send.append(v)
                         elif obj_type == 'Validators_only':
                             vals = []
                             from network.models import Validator
