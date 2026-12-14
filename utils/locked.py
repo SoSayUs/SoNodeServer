@@ -3273,7 +3273,8 @@ def check_block_contents(block, retrieve_missing=True, update_items=False, log_m
             node_data = operatorData['myNodes'][operatorData['local_nodeId']]
             operatorData.clear()
             if not 'do_not_sync_block_content' in node_data['meta'] and 'chainData' in node_data['meta']:
-                supported = node_data['meta']['chainData'].get('supported_regions', []) + node_data['meta']['chainData'].get('supported_plugins', [])
+                from network.models import mainChains
+                supported = node_data['meta']['chainData'].get('supported_regions', []) + node_data['meta']['chainData'].get('supported_plugins', []) + mainChains
                 prnt('supported',supported)
                 prnt('block.Blockchain_obj.genesisId',block.Blockchain_obj.genesisId)
                 prnt('block.Blockchain_obj.rewardsData',block.Blockchain_obj.rewardsData)
