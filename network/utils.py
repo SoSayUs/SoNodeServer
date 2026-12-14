@@ -937,7 +937,7 @@ def process_data_packet(received_json):
         else:
             node = None
         if node:
-            node.accessed()
+            node.accessed(address_type='inbound')
         
     elif result and 'data' in result:
         received_json = result['data']
@@ -1357,7 +1357,7 @@ def process_received_blocks(received_json, get_missing_blocks=True, resend_missi
         else:
             node = None
         if node:
-            node.accessed()
+            node.accessed(address_type='inbound')
     elif result and 'data' in result:
         prnt('x2')
         received_json = result['data']

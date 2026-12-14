@@ -3876,7 +3876,8 @@ def compute_node_trust():
     # should also track when a node goes dark (suspended_dt in recent legers), lower score if it happens often
 
     from django.db import transaction
-    from network.models import Node, NodeReview, recent_failure_range, recent_failure_count
+    from network.models import Node, NodeReview, failure_window_hours, min_failures, RESPONSE_LOG_CAP
+    from utils.salt_report import connection_tally
     import time
     import math
     from collections import defaultdict
@@ -3908,24 +3909,9 @@ def compute_node_trust():
         seen_pairs.add((target_id, creator_id))
         prnt('r',target_id,creator_id)
 
-        recent_failures = 0
-        fail_cutoff = now - datetime.timedelta(days=recent_failure_range)
-        if r.accessed and r.accessed > fail_cutoff:
-            fail_cutoff = r.accessed
-        if r.failures:
-            for dt_str, value in r.failures.items():
-                try:
-                    dt = string_to_dt(dt_str)
-                except Exception:
-                    try:
-                        dt = string_to_dt(value)
-                    except Exception:
-                        continue
-                if dt > fail_cutoff:
-                    prnt('fail dt:',dt)
-                    recent_failures += 1
-
-        prnt('recent_failures',recent_failures)
+        fails, successes, last_success = connection_tally(r.response_times, r.failures,
+            now - datetime.timedelta(hours=failure_window_hours), RESPONSE_LOG_CAP, string_to_dt)
+        prnt('failures',fails,'successes',successes)
         peer_reviews[target_id].append({
         "TargetNode_obj": target_id,
         "CreatorNode_obj": creator_id,
@@ -3941,7 +3927,8 @@ def compute_node_trust():
         "trust_score": r.trust_score,
         "interactions": r.interactions,
         "timestamp": int(r.lastUpdate.timestamp()),
-        "recent_failures": recent_failures
+        "failing": fails >= min_failures and fails > successes,
+        "last_success": last_success
             })
 
         if creator_id == self_node_id:
@@ -4008,6 +3995,11 @@ def compute_node_trust():
         total_failures = 0
 
         for r in reviews_for_node:
+            # counted before the MIN_INTERACTIONS gate: a dead node gets few attempts per cycle
+            if r['failing']:
+                prnt('fff:',r['CreatorNode_obj'])
+                total_failures += 1
+
             if r['interactions'] < MIN_INTERACTIONS:
                 continue
 
@@ -4018,10 +4010,6 @@ def compute_node_trust():
             w = recency_weight(r['timestamp']) * interaction_weight(r['interactions']) * reviewer_influence * r['reviewer_alignment']
             total_weighted_score += metric_score(r) * w
             total_weight += w
-
-            if r.get("recent_failures", 0) >= recent_failure_count:
-                prnt('fff:',r.get('CreatorNode_obj'))
-                total_failures += 1
         prnt('total_failures',total_failures,"len(nodes)/3",len(nodes)/3)
         if total_failures >= (len(nodes)/3):
             if not node.suspended_dt:
@@ -4032,10 +4020,12 @@ def compute_node_trust():
                 self_is_active(False)
                 # prnt("self_is_active1",self_is_active())
         else:
-            if node.suspended_dt:
+            # a suspended node's reviews age out, so missing failures alone are not recovery
+            if node.suspended_dt and (node.id == self_node_id or any(
+                    r['last_success'] and r['last_success'] > node.suspended_dt for r in reviews_for_node)):
                 node.suspended_dt = None
                 node.save(update_fields=['suspended_dt'])
-            if node.id == self_node_id and node.activeNode:
+            if node.id == self_node_id and node.activeNode and not node.suspended_dt:
                 from utils.utils import self_is_active
                 self_is_active(True)
                 # prnt("self_is_active2",self_is_active())
@@ -4088,7 +4078,7 @@ def compute_node_trust():
         CreatorNode_obj_id=self_node_id,
         TargetNode_obj_id__in=list(nodes),
         interactions__gt=0,
-    ).update(interactions=0, response_times={})
+    ).update(interactions=0)  # response_times is kept: connection_tally needs the history
 
     #     review = review_map.get(node_id, None)
     #     if review:
@@ -4431,6 +4421,8 @@ def connect_to_node(node, url, data=None, self_node=None, content=None, headers=
                     # prnt('success connection')
                     try:
                         r_json = response.json()
+                        if r_json.get('message') == 'deactivated_node':
+                            return True, response
                         if 'message' in r_json and r_json['message'].lower() == 'success' and 'nodeId' in r_json:
                             if 'status' in r_json:
                                 prnt(f"--job status-- *{r_json['status']}*")

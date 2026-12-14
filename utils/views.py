@@ -1401,9 +1401,9 @@ def tester_queue(obj=None):
 
     from collections import Counter
     from network.models import NodeReview
-    for x in NodeReview.objects.filter(TargetNode_obj__node_name='Dizzy').exclude(failures=None):
-        print(x.CreatorNode_obj_id, len(x.failures), x.accessed, x.last_fail, min(x.failures), max(x.failures))
-        print(Counter(x.failures.values()).most_common(5))
+    for r in NodeReview.objects.filter(TargetNode_obj__id='nodSo3FFwCSspdh4qGP').order_by('-lastUpdate')[:8]:
+        prnt(r.CreatorNode_obj_id, '| upd', r.lastUpdate, '| acc', r.accessed, '| fail', r.last_fail,
+            len(r.failures or {}), list((r.response_times or {}).items())[-3:])
     # time.sleep(10)
     # xml_container = driver.find_element(By.ID, 'webkit-xml-viewer-source-xml')
     # xml_text = xml_container.get_attribute('innerHTML')

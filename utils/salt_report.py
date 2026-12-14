@@ -65,6 +65,24 @@ def response_success_ratio(response_times, failures, interactions, window_start,
     total = successes + fails
     return successes / total if total else 0.5
 
+def connection_tally(response_times, failures, window_start, cap, parse_dt):
+    """(failures, successes, last_success) for outbound connections since window_start.
+    Both logs drop their oldest entry at `cap`, so a full log narrows the window for both."""
+    def stamps(log):
+        out = []
+        for k, v in (log or {}).items():
+            try:
+                out.append((parse_dt(k), v))
+            except Exception:
+                pass
+        return out
+
+    ok, bad = stamps(response_times), stamps(failures)
+    start = max([window_start] + [min(d for d, _ in log) for log in (ok, bad) if len(log) >= cap])
+    good = [d for d, v in ok if d >= start and v.get('addr') != 'inbound']
+    fails = sum(1 for d, _ in bad if d >= start)
+    return fails, len(good), max(good, default=None)
+
 def block_report(hours=3):
     """Per target: blocks created in the window and, for rejected ones, why (Block.notes fail_position / fail_dt)."""
     from network.models import Node, Block

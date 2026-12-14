@@ -831,7 +831,7 @@ body a{
 #bottomNavBar .navBadge{
     display: none;
     position: absolute;
-    top: 2px;
+    top: 10px;
     left: 50%;
     margin-left: 15px;
     min-width: 30px;
@@ -839,10 +839,10 @@ body a{
     padding: 0 6px;
     box-sizing: border-box;
     border-radius: 15px;
-    background: #d93025;
+    background: #1373c6;
     color: #fff;
-    font-size: 18px;
-    line-height: 28px;
+    font-size: 22px;
+    line-height: 30px;
     text-align: center;
     pointer-events: none;
 }

@@ -36,6 +36,8 @@ failure_range = 1.1 # minimum number of hours since last access for node to rece
 recent_failure_count = 30 # minimum number of fails for node to receive suspended_dt
 fails_to_strike = 10 # x failures == 1 strike
 recent_failure_range = 2 # how many days between strikes for node if x failures
+failure_window_hours = 6 # peers compare failed vs successful connections over this window
+min_failures = 5 # fewer failures than this never count against a node
 too_many_strike_count = 10 # deactivate node after x strikes
 striking_days = 30 # too_many_strike count within this number of days before being deactivated
 max_commit_window = 11 # number of days for an obj to be committed to a block
