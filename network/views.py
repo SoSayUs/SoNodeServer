@@ -264,7 +264,8 @@ def check_if_exists_view(request):
                 if latest_block and 'unsupported_chain' not in latest_block.notes:
                     latest_block_index = latest_block.index
                 elif obj:
-                    latest_block = Block.objects.filter(Blockchain_obj=obj.Blockchain_obj, validated=True).exclude(notes__unsupported_chain=True).order_by('-DateTime').first()
+                    latest_block = Block.objects.filter(Blockchain_obj=obj.Blockchain_obj, validated=True).order_by('-DateTime').first()
+                    # latest_block = Block.objects.filter(Blockchain_obj=obj.Blockchain_obj, validated=True).exclude(notes__unsupported_chain=True).order_by('-DateTime').first()
                     prnt('latest_block2',latest_block)
                     if latest_block:
                         prnt(latest_block.notes)
