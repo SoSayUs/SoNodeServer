@@ -1084,6 +1084,7 @@ def request_data_view(request):
                                 models = get_dynamic_model(obj_type, list=[int(index), int(index) + max_obj_send_count])
                             index = int(index) + max_obj_send_count
                             if models:
+                                from network.models import Validator
                                 for obj in models:
                                     if obj.id not in exclude and verify_obj_to_data(obj, obj):
                                         data_to_send.append(obj)
@@ -1100,6 +1101,7 @@ def request_data_view(request):
                                 models = get_dynamic_model(obj_type, list=[int(index), int(index) + max_obj_send_count], is_supported=True)
                             index = int(index) + max_obj_send_count
                             if models:
+                                from network.models import Validator
                                 for obj in models:
                                     if obj.id not in exclude and verify_obj_to_data(obj, obj):
                                         data_to_send.append(obj)
