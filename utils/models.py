@@ -3176,6 +3176,8 @@ def tasker(dt, test=False):
     from utils.locked import check_validation_consensus
     result = {'dt':dt_to_string(dt),'now_utc':dt_to_string(now_utc())}
 
+
+
     # skip if start time is excessively delayed
     difference = now_utc() - dt
     diff_mins = difference.total_seconds() / 60
@@ -4039,7 +4041,7 @@ def compute_node_trust():
 
         # Runs once per hour. Gain half-life = ln(0.5)/ln(1-0.01) ~ 69h (~3 days): ~21% of the gap to observed_trust
         # closes per day, ~90% takes ~10 days. (At 0.10 it was 92% in a day.) Loss stays fast on purpose.
-        TRUST_GAIN_RATE = 0.01
+        TRUST_GAIN_RATE = 0.02
         TRUST_LOSS_RATE = 0.08
         lr = TRUST_LOSS_RATE if observed_trust < previous_trust else TRUST_GAIN_RATE
 
