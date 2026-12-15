@@ -1399,11 +1399,17 @@ def tester_queue(obj=None):
     self_node_id = self_node.id
     # self_node_id = get_operator_obj("self_nodeId")
 
-    from collections import Counter
-    from network.models import NodeReview
-    for r in NodeReview.objects.filter(TargetNode_obj__id='nodSo3FFwCSspdh4qGP').order_by('-lastUpdate')[:8]:
-        prnt(r.CreatorNode_obj_id, '| upd', r.lastUpdate, '| acc', r.accessed, '| fail', r.last_fail,
-            len(r.failures or {}), list((r.response_times or {}).items())[-3:])
+    from posts.models import ImageFile
+    from legis.models import Person
+    for p in Person.objects.filter(Validator_obj__is_valid=True, ImageFile_obj=None):
+        prnt('Person',p.id)
+        img = ImageFile.objects.filter(pointerId=p.id, Validator_obj__is_valid=True).first()
+        prnt('img',img)
+        if img:
+            p.Image_obj = img
+            super(Person, p).save()
+            prnt('p.Image_obj',p.Image_obj)
+        
     # time.sleep(10)
     # xml_container = driver.find_element(By.ID, 'webkit-xml-viewer-source-xml')
     # xml_text = xml_container.get_attribute('innerHTML')
